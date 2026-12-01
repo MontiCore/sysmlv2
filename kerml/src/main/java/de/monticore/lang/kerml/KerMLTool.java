@@ -3,6 +3,7 @@ package de.monticore.lang.kerml;
 
 import de.monticore.lang.kerml._ast.ASTKerMLModel;
 import de.monticore.lang.kerml._symboltable.IKerMLArtifactScope;
+import de.monticore.lang.kermlelements._ast.ASTKerMLFeatureRedefinition;
 import de.monticore.lang.kermlelements._ast.ASTKerMLSuperclassing;
 import de.monticore.lang.kermlelements._ast.ASTKerMLTyping;
 import de.monticore.lang.kermlelements._ast.ASTSpecialization;
@@ -16,12 +17,13 @@ import de.monticore.types.mcbasictypes._ast.ASTMCType;
 import de.se_rwth.commons.logging.Log;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.BiFunction;
 import java.util.stream.Collectors;
-import java.util.stream.Stream;
 import org.apache.commons.cli.DefaultParser;
 import org.apache.commons.cli.ParseException;
 
@@ -86,9 +88,12 @@ public class KerMLTool extends KerMLToolTOP {
   private void exportDatatypes(IKerMLElementsScope source, IKerMLElementsScope target) {
     for (var datatype : source.getLocalDatatypeSymbols()) {
       var parameters = BasicSymbolsMill.scope();
-      typeVariableNames(datatype).forEachOrdered(name ->
-          parameters.add(BasicSymbolsMill.typeVarSymbolBuilder().setName(name)
-              .setSpannedScope(BasicSymbolsMill.scope()).build()));
+      var names = new LinkedHashSet<String>();
+      collectTypeVariableNames(datatype, names, new HashSet<>());
+      for (var name : names) {
+        parameters.add(BasicSymbolsMill.typeVarSymbolBuilder().setName(name)
+            .setSpannedScope(BasicSymbolsMill.scope()).build());
+      }
       target.add(BasicSymbolsMill.typeSymbolBuilder().setName(datatype.getName())
           .setFullName(datatype.getFullName())
           .setPackageName(datatype.getPackageName())
@@ -111,15 +116,61 @@ public class KerMLTool extends KerMLToolTOP {
     }
   }
 
-  private Stream<String> typeVariableNames(DatatypeSymbol datatype) {
+  private void collectTypeVariableNames(DatatypeSymbol datatype, Set<String> names,
+      Set<DatatypeSymbol> visited) {
+    if (!visited.add(datatype)) {
+      return;
+    }
     var features = new LinkedHashMap<String, FeatureSymbol>();
     collectEffectiveFeatures(datatype, features, new HashSet<>());
-    return features.values().stream()
-        .filter(feature -> {
-          var types = featureTypes(feature).collect(Collectors.toList());
-          return types.contains("Anything") || (types.isEmpty() && feature.isPresentAstNode());
-        })
-        .map(FeatureSymbol::getName);
+    for (var feature : features.values()) {
+      var types = featureTypes(feature);
+      if (types.contains("Anything") || (types.isEmpty() && feature.isPresentAstNode())) {
+        names.add(feature.getName());
+        continue;
+      }
+      if (types.isEmpty() || !hasOpenFeatureOrigin(feature, new HashSet<>())) {
+        continue;
+      }
+      for (var typeName : types) {
+        var type = resolveInEnclosingScopes(feature.getEnclosingScope(), typeName,
+            IKerMLElementsScope::resolveDatatypeDown);
+        type.ifPresent(referenced -> collectTypeVariableNames(referenced, names, visited));
+      }
+    }
+  }
+
+  private boolean hasOpenFeatureOrigin(FeatureSymbol feature, Set<FeatureSymbol> visited) {
+    if (!visited.add(feature)) {
+      return false;
+    }
+    var types = featureTypes(feature);
+    if (types.contains("Anything")) {
+      return true;
+    }
+    if (!feature.isPresentAstNode()) {
+      return false;
+    }
+    var redefinitions = feature.getAstNode().streamSpecializations()
+        .filter(ASTKerMLFeatureRedefinition.class::isInstance)
+        .flatMap(ASTSpecialization::streamSuperTypes)
+        .collect(Collectors.toList());
+    if (redefinitions.isEmpty()) {
+      return types.isEmpty();
+    }
+    for (var redefinition : redefinitions) {
+      String name = redefinition.printType().replace("::", ".");
+      // The feature merge handles qualified redefinitions that keep the feature name.
+      if (!name.endsWith("." + feature.getName())) {
+        continue;
+      }
+      var target = resolveInEnclosingScopes(feature.getEnclosingScope(), name,
+          IKerMLElementsScope::resolveFeatureDown);
+      if (target.isPresent() && hasOpenFeatureOrigin(target.get(), visited)) {
+        return true;
+      }
+    }
+    return false;
   }
 
   private void collectEffectiveFeatures(DatatypeSymbol datatype,
@@ -128,34 +179,43 @@ public class KerMLTool extends KerMLToolTOP {
       return;
     }
     if (datatype.isPresentAstNode()) {
-      datatype.getAstNode().streamSpecializations()
+      var parentTypes = datatype.getAstNode().streamSpecializations()
           .filter(ASTKerMLSuperclassing.class::isInstance)
           .flatMap(ASTSpecialization::streamSuperTypes)
-          .map(ASTMCType::printType)
-          .flatMap(name -> findDatatype(datatype.getEnclosingScope(), name).stream())
-          .forEachOrdered(parent -> collectEffectiveFeatures(parent, features, visited));
+          .collect(Collectors.toList());
+      for (var parentType : parentTypes) {
+        var parent = resolveInEnclosingScopes(datatype.getEnclosingScope(), parentType.printType(),
+            IKerMLElementsScope::resolveDatatypeDown);
+        parent.ifPresent(base -> collectEffectiveFeatures(base, features, visited));
+      }
     }
     // Ein späteres Feature mit Typangabe ersetzt ein früheres mit demselben Namen.
     for (var feature : datatype.getSpannedScope().getLocalFeatureSymbols()) {
       features.merge(feature.getName(), feature,
-          (earlier, declared) -> featureTypes(declared).findAny().isEmpty() ? earlier : declared);
+          (earlier, declared) -> featureTypes(declared).isEmpty() ? earlier : declared);
     }
   }
 
-  private Optional<DatatypeSymbol> findDatatype(IKerMLElementsScope scope, String name) {
+  private <S> Optional<S> resolveInEnclosingScopes(IKerMLElementsScope scope, String name,
+      BiFunction<IKerMLElementsScope, String, Optional<S>> resolve) {
     String qualifiedName = name.replace("::", ".");
-    return Stream.iterate(scope, Objects::nonNull, IKerMLElementsScope::getEnclosingScope)
-        .flatMap(current -> current.resolveDatatypeDown(qualifiedName).stream())
-        .findFirst();
+    for (var current = scope; current != null; current = current.getEnclosingScope()) {
+      var symbol = resolve.apply(current, qualifiedName);
+      if (symbol.isPresent()) {
+        return symbol;
+      }
+    }
+    return Optional.empty();
   }
 
-  private Stream<String> featureTypes(FeatureSymbol feature) {
+  private List<String> featureTypes(FeatureSymbol feature) {
     if (feature.isEmptyTypes() && feature.isPresentAstNode()) {
       return feature.getAstNode().streamSpecializations()
           .filter(ASTKerMLTyping.class::isInstance)
           .flatMap(ASTSpecialization::streamSuperTypes)
-          .map(ASTMCType::printType);
+          .map(ASTMCType::printType)
+          .collect(Collectors.toList());
     }
-    return feature.streamTypes().map(SymTypeExpression::printFullName);
+    return feature.streamTypes().map(SymTypeExpression::printFullName).collect(Collectors.toList());
   }
 }
