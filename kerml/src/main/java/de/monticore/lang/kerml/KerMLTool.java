@@ -3,11 +3,20 @@ package de.monticore.lang.kerml;
 
 import de.monticore.lang.kerml._ast.ASTKerMLModel;
 import de.monticore.lang.kerml._symboltable.IKerMLArtifactScope;
-import de.monticore.lang.kerml._symboltable.KerMLSymbols2Json;
+import de.monticore.lang.kermlelements._ast.ASTKerMLTyping;
+import de.monticore.lang.kermlelements._ast.ASTSpecialization;
+import de.monticore.lang.kermlelements._symboltable.DatatypeSymbol;
+import de.monticore.lang.kermlelements._symboltable.FeatureSymbol;
+import de.monticore.lang.kermlelements._symboltable.IKerMLElementsScope;
+import de.monticore.lang.kermlelements._symboltable.KerMLPackageSymbol;
+import de.monticore.symbols.basicsymbols.BasicSymbolsMill;
+import de.monticore.types.check.SymTypeExpression;
+import de.monticore.types.mcbasictypes._ast.ASTMCType;
 import de.se_rwth.commons.logging.Log;
-import org.apache.commons.cli.CommandLine;
+import java.util.LinkedHashMap;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import org.apache.commons.cli.DefaultParser;
-import org.apache.commons.cli.Options;
 import org.apache.commons.cli.ParseException;
 
 /** Command line interface for parsing KerML models and exporting their types. */
@@ -22,38 +31,27 @@ public class KerMLTool extends KerMLToolTOP {
   @Override
   public void run(String[] args) {
     init();
-    Options options = initOptions();
-
+    var options = initOptions();
     try {
-      CommandLine cmd = new DefaultParser().parse(options, args);
-
+      var cmd = new DefaultParser().parse(options, args);
       if (cmd.hasOption("help")) {
         printHelp(options);
-        return;
-      }
-      if (cmd.hasOption("version")) {
+      } else if (cmd.hasOption("version")) {
         printVersion();
-        return;
-      }
-      if (!cmd.hasOption("input")) {
+      } else if (!cmd.hasOption("input")) {
         Log.error("No KerML input file specified. Use -i <file>.");
-        return;
+      } else {
+        var model = parse(cmd.getOptionValue("input"));
+        if (model == null) {
+          return;
+        }
+        var scope = createSymbolTable(model);
+        if (cmd.hasOption("symboltable")) {
+          storeSymbols(scope, cmd.getOptionValue("symboltable"));
+        }
       }
-
-      ASTKerMLModel ast = parse(cmd.getOptionValue("input"));
-      if (ast == null) {
-        return;
-      }
-
-      IKerMLArtifactScope artifactScope = createSymbolTable(ast);
-
-      if (cmd.hasOption("symboltable")) {
-        storeSymbols(artifactScope, cmd.getOptionValue("symboltable"));
-      }
-    }
-    catch (ParseException e) {
-      Log.error("Could not process KerMLTool parameters: "
-          + e.getMessage());
+    } catch (ParseException e) {
+      Log.error("Could not process KerMLTool parameters: " + e.getMessage());
     }
   }
 
@@ -61,32 +59,74 @@ public class KerMLTool extends KerMLToolTOP {
   public void completeSymbolTable(ASTKerMLModel node) {
     var traverser = KerMLMill.traverser();
     traverser.add4KerMLElements(new KerMLTypesCompleter());
-
-    // Visiting artifact scope _and_ the AST requires two calls
-    if (node.getEnclosingScope() != null) {
-      node.getEnclosingScope().accept(traverser);
-    }
     node.accept(traverser);
   }
 
+  /**
+   * Erstellt aus dem ArtifactScope eine separate Symboltabelle für den Export
+   * und schreibt sie als kermlsym Datei.
+   */
   @Override
   public void storeSymbols(IKerMLArtifactScope scope, String path) {
-    var visitor = new DatatypeCollector();
-    var traverser = KerMLMill.traverser();
-    traverser.add4KerMLElements(visitor);
-    scope.accept(traverser);
-
     var exportScope = KerMLMill.artifactScope();
     if (scope.isPresentName()) {
       exportScope.setName(scope.getName());
     }
     exportScope.setPackageName(scope.getPackageName());
-    for (var datatype : visitor.getDatatypes()) {
-      var type = new Datatype2TypeSymbolAdapter(datatype);
-      type.setFullName(datatype.getFullName());
-      type.setPackageName(datatype.getPackageName());
-      exportScope.add(type);
+    exportDatatypes(scope, exportScope);
+    super.storeSymbols(exportScope, path);
+  }
+
+  private void exportDatatypes(IKerMLElementsScope source, IKerMLElementsScope target) {
+    for (var datatype : source.getLocalDatatypeSymbols()) {
+      var parameters = BasicSymbolsMill.scope();
+      typeVariableNames(datatype).forEachOrdered(name ->
+          parameters.add(BasicSymbolsMill.typeVarSymbolBuilder().setName(name)
+              .setSpannedScope(BasicSymbolsMill.scope()).build()));
+      target.add(BasicSymbolsMill.typeSymbolBuilder().setName(datatype.getName())
+          .setFullName(datatype.getFullName())
+          .setPackageName(datatype.getPackageName())
+          .setSpannedScope(parameters).build());
     }
-    new KerMLSymbols2Json().store(exportScope, path);
+
+    for (var subScope : source.getSubScopes()) {
+      var targetScope = target;
+      if (subScope.isPresentSpanningSymbol()
+          && subScope.getSpanningSymbol() instanceof KerMLPackageSymbol) {
+        var sourcePackage = (KerMLPackageSymbol) subScope.getSpanningSymbol();
+        targetScope = KerMLMill.scope();
+        target.add(KerMLMill.kerMLPackageSymbolBuilder().setName(sourcePackage.getName())
+            .setFullName(sourcePackage.getFullName())
+            .setPackageName(sourcePackage.getPackageName())
+            .setSpannedScope(targetScope).build());
+        target.addSubScope(targetScope);
+      }
+      exportDatatypes(subScope, targetScope);
+    }
+  }
+
+  private Stream<String> typeVariableNames(DatatypeSymbol datatype) {
+    var features = new LinkedHashMap<String, FeatureSymbol>();
+    // Ein späteres Feature mit Typangabe ersetzt ein früheres mit demselben Namen.
+    for (var feature : datatype.getSpannedScope().getLocalFeatureSymbols()) {
+      features.merge(feature.getName(), feature,
+          (earlier, declared) -> featureTypes(declared).findAny().isEmpty() ? earlier : declared);
+    }
+    return features.values().stream()
+        .filter(feature -> {
+          var types = featureTypes(feature).collect(Collectors.toList());
+          return types.contains("Anything") || (types.isEmpty() && feature.isPresentAstNode());
+        })
+        .map(FeatureSymbol::getName);
+  }
+
+  private Stream<String> featureTypes(FeatureSymbol feature) {
+    if (feature.isEmptyTypes() && feature.isPresentAstNode()) {
+      return feature.getAstNode().streamSpecializations()
+          .filter(ASTKerMLTyping.class::isInstance)
+          .flatMap(ASTSpecialization::streamSuperTypes)
+          .map(ASTMCType::printType);
+    }
+    return feature.streamTypes().map(SymTypeExpression::printFullName);
   }
 }
