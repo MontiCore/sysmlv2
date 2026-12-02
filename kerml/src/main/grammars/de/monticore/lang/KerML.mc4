@@ -43,7 +43,6 @@ grammar KerML
         | ["ref"]
         // only in calculation, analysis, verification, function
         | ["return"]
-        | ["timeslice"] // only in occurrences
         | ["snapshot"] // only in occurrences
         | ["individual"] // only in occurrences
         | ["event"] // only in occurrences
