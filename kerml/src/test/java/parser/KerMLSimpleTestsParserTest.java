@@ -42,7 +42,7 @@ public class KerMLSimpleTestsParserTest {
       "FeatureInheritance.kerml",
       "Features.kerml",
       // "Filtering.kerml",
-      // "Imports.kerml",
+      "Imports.kerml",
       "Inheritance.kerml",
       // "Inverses.kerml",
       "MetadataTest.kerml",
