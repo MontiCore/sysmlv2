@@ -25,7 +25,7 @@ public class KerMLVariableFeatureExamplesEnhancementsParserTest {
 
   @ParameterizedTest
   @ValueSource(strings = {
-      // "ExtendedOccurrences.kerml",
+      "ExtendedOccurrences.kerml",
       "Moments.kerml",
       "TimeVaryingFeaturesEnhanced.kerml",
       "TimeVaryingSteps.kerml"
