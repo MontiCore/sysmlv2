@@ -45,6 +45,9 @@ component grammar KerMLExpressions
   KerMLIsTypeExpression implements Expression =
       left:Expression operator:"istype" right:MCQualifiedName;
 
+  KerMLMetaCastExpression implements Expression =
+      element:MCQualifiedName "meta" metaclass:MCQualifiedName;
+
   KerMLTupleExpression implements Expression =
       "(" elements:Expression ("," elements:Expression)+ ")";
 
