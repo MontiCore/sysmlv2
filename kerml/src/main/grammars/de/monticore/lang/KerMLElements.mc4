@@ -131,6 +131,11 @@ component grammar KerMLElements
     (":>>" | "redefines") redefinedFeature:MCQualifiedName
     ("{" KerMLElement* "}" | ";");
 
+  FeatureInverting implements KerMLElement =
+    Modifier ("inverting" KerMLIdentifier? Name?)?
+    "inverse" featureInverted:MCQualifiedName "of" invertingFeature:MCQualifiedName
+    ("{" KerMLElement* "}" | ";");
+
   Multiplicity implements KerMLElement =
     Modifier "multiplicity"
     KerMLIdentifier? Name?
