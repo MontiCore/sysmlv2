@@ -64,6 +64,13 @@ component grammar KerMLElements
     * ################################################################
     */
 
+  KerMLType implements KerMLElement =
+    Modifier UserDefinedKeyword* "type" ["all"]?
+    KerMLIdentifier? Name? MultiplicityPart?
+    (KerMLSuperclassing | ConjugationPart)+
+    (DisjoiningPart | UnioningPart | IntersectingPart | DifferencingPart)*
+    ("{" KerMLElement* "}" | ";");
+
   symbol scope Datatype implements KerMLElement =
     Modifier UserDefinedKeyword* "datatype"
     KerMLIdentifier? Name MultiplicityPart? Specialization*
@@ -89,6 +96,12 @@ component grammar KerMLElements
     Modifier ("specialization" KerMLIdentifier? Name?)?
     "subtype" specificType:MCQualifiedName
     (":>" | "specializes") generalType:MCQualifiedName
+    ("{" KerMLElement* "}" | ";");
+
+  Conjugation implements KerMLElement =
+    Modifier ("conjugation" KerMLIdentifier? Name?)?
+    "conjugate" conjugatedType:MCQualifiedName
+    ("~" | "conjugates") originalType:MCQualifiedName
     ("{" KerMLElement* "}" | ";");
 
   Predicate implements KerMLElement =

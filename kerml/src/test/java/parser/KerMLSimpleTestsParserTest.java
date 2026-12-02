@@ -49,7 +49,7 @@ public class KerMLSimpleTestsParserTest {
       "Redefinition.kerml",
       "Scoping.kerml",
       "TextualRepresentation.kerml",
-      // "Types.kerml"
+      "Types.kerml"
   })
   public void testParseExample(String filename) throws IOException {
     String modelFile = "src/test/resources/SimpleTests/" + filename;
