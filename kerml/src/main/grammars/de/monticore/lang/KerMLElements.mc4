@@ -214,13 +214,13 @@ component grammar KerMLElements
   Succession implements KerMLElement =
     Modifier UserDefinedKeyword* "succession" ["all"]?
     KerMLIdentifier? Name? MultiplicityPart? Specialization*
-    ("first"? source:ConnectorEnd)? "then" target:ConnectorEnd
+    (("first"? source:ConnectorEnd)? "then" target:ConnectorEnd)?
     ("{" KerMLElement* "}" | ";");
 
   Binding implements KerMLElement =
     Modifier UserDefinedKeyword* "binding" ["all"]?
     KerMLIdentifier? Name? MultiplicityPart? Specialization*
-    "of"? left:ConnectorEnd "=" right:ConnectorEnd
+    ("of"? left:ConnectorEnd "=" right:ConnectorEnd)?
     ("{" KerMLElement* "}" | ";");
 
   /*
