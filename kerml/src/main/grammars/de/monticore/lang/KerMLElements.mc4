@@ -85,6 +85,12 @@ component grammar KerMLElements
     (":>" | "specializes") superclassifier:MCQualifiedName
     ("{" KerMLElement* "}" | ";");
 
+  KerMLSubtype implements KerMLElement =
+    Modifier ("specialization" KerMLIdentifier? Name?)?
+    "subtype" specificType:MCQualifiedName
+    (":>" | "specializes") generalType:MCQualifiedName
+    ("{" KerMLElement* "}" | ";");
+
   Predicate implements KerMLElement =
     Modifier UserDefinedKeyword* "predicate" ["all"]?
     KerMLIdentifier? Name MultiplicityPart? Specialization*
@@ -106,6 +112,12 @@ component grammar KerMLElements
     Modifier ("specialization" KerMLIdentifier? Name?)?
     "subset" subsettedFeature:MCQualifiedName
     (":>" | "subsets") superFeature:MCQualifiedName
+    ("{" KerMLElement* "}" | ";");
+
+  Redefinition implements KerMLElement =
+    Modifier ("specialization" KerMLIdentifier? Name?)?
+    "redefinition" redefiningFeature:MCQualifiedName
+    (":>>" | "redefines") redefinedFeature:MCQualifiedName
     ("{" KerMLElement* "}" | ";");
 
   Multiplicity implements KerMLElement =
