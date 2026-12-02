@@ -26,7 +26,7 @@ public class KerMLSimpleTestsParserTest {
   @ParameterizedTest
   @ValueSource(strings = {
       "ArgumentResolution.kerml",
-      // "Associations.kerml",
+      "Associations.kerml",
       // "Behaviors.kerml",
       "Circular.kerml",
       "Classes.kerml",
