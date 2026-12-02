@@ -33,9 +33,12 @@ component grammar KerMLElements
   KerMLImportStatement extends MCImportStatement implements KerMLElement =
     Modifier UserDefinedKeyword* "import" ["all"]? MCQualifiedName
     (("::" | ".") (Star:["*"] | Recursive:["**"]))*
-    ("[" filter:Expression "]")?
+    ("[" filter:Expression "]")*
     ("as" Name)?
     ("{" KerMLElement* "}" | ";");
+
+  FilterCondition implements KerMLElement =
+    "filter" Expression ";";
 
   KerMLAlias implements KerMLElement =
     Modifier UserDefinedKeyword* "alias" KerMLIdentifier? Name? "for"
@@ -186,9 +189,20 @@ component grammar KerMLElements
     ("{" KerMLElement* Expression? "}" | ";");
 
   Flow implements KerMLElement =
-    Modifier UserDefinedKeyword* "flow" ["all"]?
-    KerMLIdentifier? Name? MultiplicityPart? Specialization* DefaultValue?
+    Modifier UserDefinedKeyword* ["succession"]? "flow" ["all"]?
+    ( KerMLIdentifier? Name? MultiplicityPart? Specialization* DefaultValue?
+      ("of" FlowPayload)?
+      ("from" source:MCQualifiedName "to" target:MCQualifiedName)?
+    | source:MCQualifiedName "to" target:MCQualifiedName
+    )
     ("{" KerMLElement* "}" | ";");
+
+  FlowPayload =
+    type:MCQualifiedName MultiplicityPart?
+    | MultiplicityPart type:MCQualifiedName?
+    | KerMLIdentifier? Name?
+      ((Specialization+ MultiplicityPart? Specialization* | MultiplicityPart Specialization+) DefaultValue?
+      | DefaultValue);
 
   FunctionParameter implements KerMLElement =
     Modifier UserDefinedKeyword* KerMLIdentifier? Name?
