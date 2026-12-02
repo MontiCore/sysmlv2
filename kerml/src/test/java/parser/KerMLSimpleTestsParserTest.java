@@ -45,7 +45,7 @@ public class KerMLSimpleTestsParserTest {
       // "Imports.kerml",
       "Inheritance.kerml",
       // "Inverses.kerml",
-      // "MetadataTest.kerml",
+      "MetadataTest.kerml",
       "Redefinition.kerml",
       "Scoping.kerml",
       // "TextualRepresentation.kerml",
