@@ -12,6 +12,9 @@ component grammar KerMLExpressions
   ConditionalAndExpression2 implements Expression <120>, InfixExpression =
       left:Expression operator:"&" right:Expression;
 
+  XorExpression implements Expression <123>, InfixExpression =
+      left:Expression operator:"xor" right:Expression;
+
   ConditionalOrExpression implements Expression <117>, InfixExpression =
       left:Expression operator:"or" right:Expression;
 
@@ -20,6 +23,12 @@ component grammar KerMLExpressions
 
   ConditionalNotExpression implements Expression <190> =
       "not" Expression;
+
+  CalcDefPowerExpression implements Expression =
+      base:Expression "^" exponent:Expression ;
+
+  PowerExpression implements Expression =
+      base:Expression "**" exponent:Expression ;
 
   KerMLAsExpression implements Expression <150> =
       left:Expression "as" right:MCQualifiedName;
@@ -68,6 +77,12 @@ component grammar KerMLExpressions
 
   KerMLBodyExpression implements Expression =
       "{" KerMLElement* inner:Expression "}";
+
+  KerMLCollectExpression implements Expression =
+      Expression "." body:KerMLBodyExpression;
+
+  KerMLSelectExpression implements Expression <291> =
+      Expression ".?" body:KerMLBodyExpression;
 
   KerMLFunctionOperationExpression implements Expression <291> =
       Expression "->" MCQualifiedName
