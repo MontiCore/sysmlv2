@@ -130,7 +130,9 @@ public class SysMLCommonExpressionsTypeVisitor extends CommonExpressionsCTTIVisi
     SymTypeExpression right = getType4Ast().getPartialTypeOfExpr(expr.getRight());
     SymTypeExpression result;
 
-    if(SymTypeRelations.isCompatible(left, right)){
+    if (left.isObscureType() || right.isObscureType()) {
+      result = SymTypeExpressionFactory.createObscureType();
+    } else if (SymTypeRelations.isCompatible(left, right)) {
       result = SymTypeExpressionFactory.createPrimitive(BasicSymbolsMill.BOOLEAN);
     } else {
       result = SymTypeExpressionFactory.createObscureType();
