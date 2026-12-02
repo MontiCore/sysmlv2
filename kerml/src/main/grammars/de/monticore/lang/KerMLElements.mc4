@@ -194,6 +194,12 @@ component grammar KerMLElements
     KerMLIdentifier? Name MultiplicityPart? Specialization*
     ("{" KerMLElement* "}" | ";");
 
+  MetadataFeature implements KerMLElement =
+    UserDefinedKeyword* ("@" | "metadata")
+    (KerMLIdentifier? Name? (":" | "typed by"))? metaclass:MCQualifiedName
+    ("about" about:(MCQualifiedName || ",")+)?
+    ("{" KerMLElement* "}" | ";");
+
   Association implements KerMLElement =
     Modifier UserDefinedKeyword* "assoc" ["struct"]? ["all"]?
     KerMLIdentifier? Name MultiplicityPart? Specialization*
