@@ -26,7 +26,7 @@ public class KerMLBehaviorExamplesParserTest {
   @ParameterizedTest
   @ValueSource(strings = {
       "Camera.kerml",
-      // "TakePicture.kerml"
+      //"TakePicture.kerml"
   })
   public void testParseExample(String filename) throws IOException {
     String modelFile = "src/test/resources/BehaviorExamples/" + filename;
