@@ -48,7 +48,7 @@ public class KerMLSimpleTestsParserTest {
       "MetadataTest.kerml",
       "Redefinition.kerml",
       "Scoping.kerml",
-      // "TextualRepresentation.kerml",
+      "TextualRepresentation.kerml",
       // "Types.kerml"
   })
   public void testParseExample(String filename) throws IOException {
