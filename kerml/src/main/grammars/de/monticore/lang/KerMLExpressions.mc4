@@ -45,6 +45,12 @@ component grammar KerMLExpressions
   KerMLIsTypeExpression implements Expression =
       left:Expression operator:"istype" right:MCQualifiedName;
 
+  KerMLHasTypeExpression implements Expression =
+      left:Expression operator:"hastype" right:MCQualifiedName;
+
+  KerMLExtentExpression implements Expression =
+      "all" type:MCQualifiedName;
+
   KerMLMetaCastExpression implements Expression =
       element:MCQualifiedName "meta" metaclass:MCQualifiedName;
 
