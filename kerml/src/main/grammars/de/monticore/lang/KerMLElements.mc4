@@ -205,6 +205,11 @@ component grammar KerMLElements
     KerMLIdentifier? Name MultiplicityPart? Specialization*
     ("{" KerMLElement* "}" | ";");
 
+  Dependency implements KerMLElement =
+    Modifier UserDefinedKeyword* "dependency" (KerMLIdentifier? Name? "from")?
+    sources:(MCQualifiedName || ",")+ "to" targets:(MCQualifiedName || ",")+
+    ("{" KerMLElement* "}" | ";");
+
   CommentElement implements KerMLElement =
     "comment" KerMLIdentifier? Name?
     ("about" MCQualifiedName ("," MCQualifiedName)*)?
