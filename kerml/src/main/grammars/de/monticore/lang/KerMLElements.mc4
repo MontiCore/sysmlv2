@@ -244,6 +244,9 @@ component grammar KerMLElements
     ("locale" locale:String)?
     ("{" KerMLElement* "}" | ";")?;
 
+  TextualRepresentation implements KerMLElement =
+    ("rep" KerMLIdentifier? Name?)? "language" language:String;
+
   Succession implements KerMLElement =
     Modifier UserDefinedKeyword* "succession" ["all"]?
     KerMLIdentifier? Name? MultiplicityPart? Specialization*
