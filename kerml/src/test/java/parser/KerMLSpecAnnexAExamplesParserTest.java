@@ -25,7 +25,7 @@ public class KerMLSpecAnnexAExamplesParserTest {
 
   @ParameterizedTest
   @ValueSource(strings = {
-      // "A-2-Atoms.kerml",
+      "A-2-Atoms.kerml",
       "A-2-ModelingInstances.kerml",
       "A-3-2-WithoutConnectors.kerml",
       "A-3-3-OneToOneConnectors.kerml",
