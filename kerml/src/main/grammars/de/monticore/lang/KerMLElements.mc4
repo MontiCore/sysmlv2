@@ -91,7 +91,7 @@ component grammar KerMLElements
     ("{" KerMLElement* Expression? "}" | ";");
 
   symbol scope Feature implements KerMLElement =
-    Modifier OwnedCrossFeature? "feature" ["all"]? KerMLIdentifier? Name?
+    Modifier OwnedCrossFeature? UserDefinedKeyword* "feature" ["all"]? KerMLIdentifier? Name?
     MultiplicityPart? Specialization*
     DefaultValue?
     ("{" KerMLElement* "}" | ";");
