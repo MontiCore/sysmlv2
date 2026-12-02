@@ -33,6 +33,9 @@ component grammar KerMLExpressions
   KerMLAsExpression implements Expression <150> =
       left:Expression "as" right:MCQualifiedName;
 
+  KerMLImplicitClassificationExpression implements Expression =
+      (operator:"as" | operator:"@" | operator:"istype" | operator:"hastype") type:MCQualifiedName;
+
   KerMLEnumerationExpression implements Expression =
       "(" start:Expression ".." end:Expression ")";
 

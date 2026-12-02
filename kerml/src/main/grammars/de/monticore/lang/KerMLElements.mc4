@@ -33,9 +33,12 @@ component grammar KerMLElements
   KerMLImportStatement extends MCImportStatement implements KerMLElement =
     Modifier UserDefinedKeyword* "import" ["all"]? MCQualifiedName
     (("::" | ".") (Star:["*"] | Recursive:["**"]))*
-    ("[" filter:Expression "]")?
+    ("[" filter:Expression "]")*
     ("as" Name)?
     ("{" KerMLElement* "}" | ";");
+
+  FilterCondition implements KerMLElement =
+    "filter" Expression ";";
 
   KerMLAlias implements KerMLElement =
     Modifier UserDefinedKeyword* "alias" KerMLIdentifier? Name? "for"

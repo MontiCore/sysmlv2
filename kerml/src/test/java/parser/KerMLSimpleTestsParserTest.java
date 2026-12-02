@@ -27,7 +27,7 @@ public class KerMLSimpleTestsParserTest {
   @ValueSource(strings = {
       "ArgumentResolution.kerml",
       "Associations.kerml",
-      // "Behaviors.kerml",
+      "Behaviors.kerml",
       "Circular.kerml",
       "Classes.kerml",
       "Classifications.kerml",
@@ -41,7 +41,7 @@ public class KerMLSimpleTestsParserTest {
       "FeatureChains.kerml",
       "FeatureInheritance.kerml",
       "Features.kerml",
-      // "Filtering.kerml",
+      "Filtering.kerml",
       "Imports.kerml",
       "Inheritance.kerml",
       "Inverses.kerml",
