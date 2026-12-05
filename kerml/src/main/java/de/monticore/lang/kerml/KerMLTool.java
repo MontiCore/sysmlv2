@@ -22,12 +22,10 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
-import java.util.function.BiFunction;
 import java.util.stream.Collectors;
 import org.apache.commons.cli.DefaultParser;
 import org.apache.commons.cli.ParseException;
 
-/** Command line interface for parsing KerML models and exporting their types. */
 public class KerMLTool extends KerMLToolTOP {
 
   @Override
@@ -63,6 +61,10 @@ public class KerMLTool extends KerMLToolTOP {
     }
   }
 
+  /**
+   * Durchläuft den Syntaxbaum und ergänzt die Feature-Symbole der vorhandenen Symboltabelle
+   * um die aus den Typangaben berechneten Typausdrücke.
+   */
   @Override
   public void completeSymbolTable(ASTKerMLModel node) {
     var traverser = KerMLMill.traverser();
@@ -70,10 +72,6 @@ public class KerMLTool extends KerMLToolTOP {
     node.accept(traverser);
   }
 
-  /**
-   * Erstellt aus dem ArtifactScope eine separate Symboltabelle für den Export
-   * und schreibt sie als kermlsym Datei.
-   */
   @Override
   public void storeSymbols(IKerMLArtifactScope scope, String path) {
     var exportScope = KerMLMill.artifactScope();
@@ -85,11 +83,18 @@ public class KerMLTool extends KerMLToolTOP {
     super.storeSymbols(exportScope, path);
   }
 
+  /**
+   * Exportiert KerML-Datentypen als MontiCore-Typsymbole mit Typvariablen und übernimmt
+   * die Paketstruktur beim Durchlaufen der untergeordneten Scopes.
+   *
+   * @param source Scope mit den zu exportierenden Datentypen
+   * @param target Scope, dem die erzeugten Typ- und Paketsymbole hinzugefügt werden
+   */
   private void exportDatatypes(IKerMLElementsScope source, IKerMLElementsScope target) {
     for (var datatype : source.getLocalDatatypeSymbols()) {
       var parameters = BasicSymbolsMill.scope();
       var names = new LinkedHashSet<String>();
-      collectTypeVariableNames(datatype, names, new HashSet<>());
+      scanTypeVariables(datatype, names, new HashSet<>());
       for (var name : names) {
         parameters.add(BasicSymbolsMill.typeVarSymbolBuilder().setName(name)
             .setSpannedScope(BasicSymbolsMill.scope()).build());
@@ -116,65 +121,52 @@ public class KerMLTool extends KerMLToolTOP {
     }
   }
 
-  private void collectTypeVariableNames(DatatypeSymbol datatype, Set<String> names,
+  /**
+   * Ermittelt Typvariablen aus lokalen und geerbten Features. Offene Features ohne Typangabe
+   * oder mit Typ {@code Anything} liefern ihren Namen. Eine typisierte Neudefinition eines
+   * offenen Features übernimmt die Typvariablen der referenzierten Datentypen.
+   *
+   * @param datatype Datentyp, dessen Features ausgewertet werden
+   * @param names Ergebnismenge, der die gefundenen Namen hinzugefügt werden
+   * @param visited bereits besuchte Datentypen, um Zyklen in den Typreferenzen abzufangen
+   */
+  private void scanTypeVariables(DatatypeSymbol datatype, Set<String> names,
       Set<DatatypeSymbol> visited) {
     if (!visited.add(datatype)) {
       return;
     }
-    var features = new LinkedHashMap<String, FeatureSymbol>();
+    var features = new LinkedHashMap<String, Optional<FeatureSymbol>>();
     collectEffectiveFeatures(datatype, features, new HashSet<>());
-    for (var feature : features.values()) {
+    for (var openFeature : features.values()) {
+      if (openFeature.isEmpty()) {
+        continue;
+      }
+      var feature = openFeature.get();
       var types = featureTypes(feature);
-      if (types.contains("Anything") || (types.isEmpty() && feature.isPresentAstNode())) {
+      if (types.isEmpty() || types.contains("Anything")) {
         names.add(feature.getName());
-        continue;
-      }
-      if (types.isEmpty() || !hasOpenFeatureOrigin(feature, new HashSet<>())) {
-        continue;
-      }
-      for (var typeName : types) {
-        var type = resolveInEnclosingScopes(feature.getEnclosingScope(), typeName,
-            IKerMLElementsScope::resolveDatatypeDown);
-        type.ifPresent(referenced -> collectTypeVariableNames(referenced, names, visited));
+      } else {
+        var scope = feature.getEnclosingScope();
+        for (var typeName : types) {
+          scope.resolveDatatype(typeName)
+              .ifPresent(referenced -> scanTypeVariables(referenced, names, visited));
+        }
       }
     }
   }
 
-  private boolean hasOpenFeatureOrigin(FeatureSymbol feature, Set<FeatureSymbol> visited) {
-    if (!visited.add(feature)) {
-      return false;
-    }
-    var types = featureTypes(feature);
-    if (types.contains("Anything")) {
-      return true;
-    }
-    if (!feature.isPresentAstNode()) {
-      return false;
-    }
-    var redefinitions = feature.getAstNode().streamSpecializations()
-        .filter(ASTKerMLFeatureRedefinition.class::isInstance)
-        .flatMap(ASTSpecialization::streamSuperTypes)
-        .collect(Collectors.toList());
-    if (redefinitions.isEmpty()) {
-      return types.isEmpty();
-    }
-    for (var redefinition : redefinitions) {
-      String name = redefinition.printType().replace("::", ".");
-      // The feature merge handles qualified redefinitions that keep the feature name.
-      if (!name.endsWith("." + feature.getName())) {
-        continue;
-      }
-      var target = resolveInEnclosingScopes(feature.getEnclosingScope(), name,
-          IKerMLElementsScope::resolveFeatureDown);
-      if (target.isPresent() && hasOpenFeatureOrigin(target.get(), visited)) {
-        return true;
-      }
-    }
-    return false;
-  }
-
+  /**
+   * Sammelt zuerst geerbte und danach lokale Features. Ein typisiertes Feature ersetzt
+   * einen gleichnamigen Eintrag. Bei einer Neudefinition wird dabei ein gleichnamiges
+   * offenes Feature weiterhin als Quelle für Typvariablen behandelt.
+   *
+   * @param datatype Datentyp, dessen lokale und geerbte Features gesammelt werden
+   * @param features wirksames offenes Symbol pro Feature-Name oder ein leerer Eintrag
+   *                 für ein Feature ohne Typvariablen
+   * @param visited bereits besuchte Datentypen, um Zyklen in der Vererbung abzufangen
+   */
   private void collectEffectiveFeatures(DatatypeSymbol datatype,
-      Map<String, FeatureSymbol> features, Set<DatatypeSymbol> visited) {
+      Map<String, Optional<FeatureSymbol>> features, Set<DatatypeSymbol> visited) {
     if (!visited.add(datatype)) {
       return;
     }
@@ -184,30 +176,33 @@ public class KerMLTool extends KerMLToolTOP {
           .flatMap(ASTSpecialization::streamSuperTypes)
           .collect(Collectors.toList());
       for (var parentType : parentTypes) {
-        var parent = resolveInEnclosingScopes(datatype.getEnclosingScope(), parentType.printType(),
-            IKerMLElementsScope::resolveDatatypeDown);
-        parent.ifPresent(base -> collectEffectiveFeatures(base, features, visited));
+        datatype.getEnclosingScope().resolveDatatype(parentType.printType())
+            .ifPresent(parent -> collectEffectiveFeatures(parent, features, visited));
       }
     }
-    // Ein späteres Feature mit Typangabe ersetzt ein früheres mit demselben Namen.
     for (var feature : datatype.getSpannedScope().getLocalFeatureSymbols()) {
-      features.merge(feature.getName(), feature,
-          (earlier, declared) -> featureTypes(declared).isEmpty() ? earlier : declared);
-    }
-  }
-
-  private <S> Optional<S> resolveInEnclosingScopes(IKerMLElementsScope scope, String name,
-      BiFunction<IKerMLElementsScope, String, Optional<S>> resolve) {
-    String qualifiedName = name.replace("::", ".");
-    for (var current = scope; current != null; current = current.getEnclosingScope()) {
-      var symbol = resolve.apply(current, qualifiedName);
-      if (symbol.isPresent()) {
-        return symbol;
+      var name = feature.getName();
+      var types = featureTypes(feature);
+      if (types.isEmpty() && features.containsKey(name)) {
+        continue;
       }
+      boolean hasAst = feature.isPresentAstNode();
+      boolean redefinesOpenFeature = hasAst && features.getOrDefault(name, Optional.empty()).isPresent()
+          && feature.getAstNode().streamSpecializations()
+              .anyMatch(ASTKerMLFeatureRedefinition.class::isInstance);
+      boolean open = types.contains("Anything") || (types.isEmpty() && hasAst)
+          || redefinesOpenFeature;
+      features.put(name, open ? Optional.of(feature) : Optional.empty());
     }
-    return Optional.empty();
   }
 
+  /**
+   * Liest die vollständigen Typnamen aus dem Feature-Symbol. Wenn dort keine Typen
+   * gespeichert sind und der AST vorliegt, werden die Typangaben aus dem AST gelesen.
+   *
+   * @param feature Feature-Symbol, dessen Typangaben gelesen werden
+   * @return Typnamen in ihrer Reihenfolge oder eine leere Liste ohne Typangaben
+   */
   private List<String> featureTypes(FeatureSymbol feature) {
     if (feature.isEmptyTypes() && feature.isPresentAstNode()) {
       return feature.getAstNode().streamSpecializations()

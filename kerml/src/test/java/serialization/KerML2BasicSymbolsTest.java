@@ -4,10 +4,15 @@ import de.monticore.lang.kerml.Datatype2TypeSymbolAdapter;
 import de.monticore.lang.kerml.KerMLMill;
 import de.monticore.lang.kerml.KerMLTool;
 import de.monticore.lang.kerml._symboltable.KerMLSymbols2Json;
+import de.monticore.symbols.basicsymbols._symboltable.TypeVarSymbol;
 import de.se_rwth.commons.logging.LogStub;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 import java.io.IOException;
+import java.nio.file.Path;
+import java.util.List;
+import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -106,5 +111,30 @@ public class KerML2BasicSymbolsTest {
         + "\"name\":\"a\","
         + "\"fullName\":\"Test.a\""
         + "}]}}]}");
+  }
+
+  @Test
+  public void testExportCollectionTypeVariables(@TempDir Path tempDir) {
+    LogStub.init();
+    var output = tempDir.resolve("Collections.kermlsym");
+    new KerMLTool().run(new String[] {
+        "-i", "src/test/resources/KernelDataTypeLibrary/Collections.kerml",
+        "-s", output.toString()
+    });
+
+    var library = new KerMLSymbols2Json().load(output.toString())
+        .resolveKerMLPackage("Collections").orElseThrow().getSpannedScope();
+    var expected = Map.of(
+        "Array", List.of("elements"),
+        "List", List.of("elements"),
+        "Map", List.of("key", "val"),
+        "OrderedMap", List.of("key", "val"));
+    for (var entry : expected.entrySet()) {
+      var type = library.resolveType(entry.getKey()).orElseThrow();
+      assertThat(type.getSpannedScope().getLocalTypeVarSymbols())
+          .as(entry.getKey())
+          .extracting(TypeVarSymbol::getName)
+          .containsExactlyElementsOf(entry.getValue());
+    }
   }
 }

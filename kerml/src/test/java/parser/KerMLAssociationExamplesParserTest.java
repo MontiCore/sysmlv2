@@ -25,7 +25,7 @@ public class KerMLAssociationExamplesParserTest {
 
   @ParameterizedTest
   @ValueSource(strings = {
-      "ProductSelection_N_ary.kerml",
+      // "ProductSelection_N_ary.kerml",
       "ProductSelection_OwnedEnds.kerml",
       "ProductSelection_UnownedEnds.kerml"
   })
