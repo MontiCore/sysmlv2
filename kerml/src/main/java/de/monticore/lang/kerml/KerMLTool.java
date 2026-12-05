@@ -12,17 +12,23 @@ import de.monticore.lang.kermlelements._symboltable.FeatureSymbol;
 import de.monticore.lang.kermlelements._symboltable.IKerMLElementsScope;
 import de.monticore.lang.kermlelements._symboltable.KerMLPackageSymbol;
 import de.monticore.symbols.basicsymbols.BasicSymbolsMill;
+import de.monticore.symbols.basicsymbols._symboltable.TypeSymbol;
+import de.monticore.symbols.basicsymbols._symboltable.TypeSymbolSurrogate;
 import de.monticore.types.check.SymTypeExpression;
+import de.monticore.types.check.SymTypeExpressionFactory;
 import de.monticore.types.mcbasictypes._ast.ASTMCType;
 import de.se_rwth.commons.logging.Log;
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import org.apache.commons.cli.DefaultParser;
 import org.apache.commons.cli.ParseException;
 
@@ -79,7 +85,9 @@ public class KerMLTool extends KerMLToolTOP {
       exportScope.setName(scope.getName());
     }
     exportScope.setPackageName(scope.getPackageName());
-    exportDatatypes(scope, exportScope);
+    var exportedTypes = new LinkedHashMap<DatatypeSymbol, TypeSymbol>();
+    exportDatatypes(scope, exportScope, exportedTypes);
+    exportedTypes.forEach((datatype, type) -> addSuperTypes(datatype, type, exportedTypes));
     super.storeSymbols(exportScope, path);
   }
 
@@ -89,8 +97,10 @@ public class KerMLTool extends KerMLToolTOP {
    *
    * @param source Scope mit den zu exportierenden Datentypen
    * @param target Scope, dem die erzeugten Typ- und Paketsymbole hinzugefügt werden
+   * @param exportedTypes zugehörige Typsymbole für die anschließende Verknüpfung
    */
-  private void exportDatatypes(IKerMLElementsScope source, IKerMLElementsScope target) {
+  private void exportDatatypes(IKerMLElementsScope source, IKerMLElementsScope target,
+      Map<DatatypeSymbol, TypeSymbol> exportedTypes) {
     for (var datatype : source.getLocalDatatypeSymbols()) {
       var parameters = BasicSymbolsMill.scope();
       var names = new LinkedHashSet<String>();
@@ -99,10 +109,12 @@ public class KerMLTool extends KerMLToolTOP {
         parameters.add(BasicSymbolsMill.typeVarSymbolBuilder().setName(name)
             .setSpannedScope(BasicSymbolsMill.scope()).build());
       }
-      target.add(BasicSymbolsMill.typeSymbolBuilder().setName(datatype.getName())
+      var type = BasicSymbolsMill.typeSymbolBuilder().setName(datatype.getName())
           .setFullName(datatype.getFullName())
           .setPackageName(datatype.getPackageName())
-          .setSpannedScope(parameters).build());
+          .setSpannedScope(parameters).build();
+      target.add(type);
+      exportedTypes.put(datatype, type);
     }
 
     for (var subScope : source.getSubScopes()) {
@@ -117,7 +129,72 @@ public class KerMLTool extends KerMLToolTOP {
             .setSpannedScope(targetScope).build());
         target.addSubScope(targetScope);
       }
-      exportDatatypes(subScope, targetScope);
+      exportDatatypes(subScope, targetScope, exportedTypes);
+    }
+  }
+
+  private void addSuperTypes(DatatypeSymbol datatype, TypeSymbol type,
+      Map<DatatypeSymbol, TypeSymbol> exportedTypes) {
+    var parents = superDatatypes(datatype).distinct().collect(Collectors.toList());
+    if (parents.isEmpty()) {
+      return;
+    }
+    var features = new LinkedHashMap<String, FeatureSymbol>();
+    collectEffectiveFeatures(datatype, features, new HashSet<>(), new HashSet<>());
+    for (var parent : parents) {
+      var exportedParent = exportedTypes.get(parent);
+      if (exportedParent == null) {
+        var parentReference = new TypeSymbolSurrogate(parent.getFullName());
+        parentReference.setEnclosingScope(type.getEnclosingScope());
+        type.addSuperTypes(SymTypeExpressionFactory.createTypeObject(parentReference));
+      } else {
+        // Die Vererbungsbeziehung bleibt auch ohne ableitbare Typargumente erhalten.
+        type.addSuperTypes(typeReference(exportedParent, type, features, exportedTypes,
+            new HashSet<>()).orElseGet(
+                () -> SymTypeExpressionFactory.createTypeObject(exportedParent)));
+      }
+    }
+  }
+
+  /**
+   * Belegt die Parameter des referenzierten Typs mit lokalen Typvariablen oder mit den
+   * Typen redefinierter Features, etwa Collection<KeyValuePair<key, val>> für Map.
+   */
+  private Optional<SymTypeExpression> typeReference(TypeSymbol reference, TypeSymbol subtype,
+      Map<String, FeatureSymbol> features, Map<DatatypeSymbol, TypeSymbol> exportedTypes,
+      Set<TypeSymbol> visiting) {
+    if (!visiting.add(reference)) {
+      return Optional.empty();
+    }
+    try {
+      var arguments = new ArrayList<SymTypeExpression>();
+      for (var parameter : reference.getTypeParameterList()) {
+        var variable = subtype.getSpannedScope().resolveTypeVarLocally(parameter.getName());
+        if (variable.isPresent()) {
+          arguments.add(SymTypeExpressionFactory.createTypeVariable(variable.get()));
+          continue;
+        }
+        var feature = features.get(parameter.getName());
+        if (feature == null) {
+          return Optional.empty();
+        }
+        var types = featureTypes(feature);
+        var bounds = types.stream()
+            .flatMap(name -> resolveDatatype(feature.getEnclosingScope(), name).stream())
+            .map(exportedTypes::get)
+            .filter(Objects::nonNull)
+            .flatMap(bound -> typeReference(bound, subtype, features, exportedTypes, visiting).stream())
+            .collect(Collectors.toList());
+        if (bounds.isEmpty() || bounds.size() != types.size()) {
+          return Optional.empty();
+        }
+        arguments.add(SymTypeExpressionFactory.createIntersectionOrDefault(bounds.get(0), bounds));
+      }
+      return Optional.of(arguments.isEmpty()
+          ? SymTypeExpressionFactory.createTypeObject(reference)
+          : SymTypeExpressionFactory.createGenerics(reference, arguments));
+    } finally {
+      visiting.remove(reference);
     }
   }
 
@@ -135,20 +212,20 @@ public class KerMLTool extends KerMLToolTOP {
     if (!visited.add(datatype)) {
       return;
     }
-    var features = new LinkedHashMap<String, Optional<FeatureSymbol>>();
-    collectEffectiveFeatures(datatype, features, new HashSet<>());
-    for (var openFeature : features.values()) {
-      if (openFeature.isEmpty()) {
+    var features = new LinkedHashMap<String, FeatureSymbol>();
+    var openFeatures = new HashSet<String>();
+    collectEffectiveFeatures(datatype, features, openFeatures, new HashSet<>());
+    for (var feature : features.values()) {
+      if (!openFeatures.contains(feature.getName())) {
         continue;
       }
-      var feature = openFeature.get();
       var types = featureTypes(feature);
       if (types.isEmpty() || types.contains("Anything")) {
         names.add(feature.getName());
       } else {
         var scope = feature.getEnclosingScope();
         for (var typeName : types) {
-          scope.resolveDatatype(typeName)
+          resolveDatatype(scope, typeName)
               .ifPresent(referenced -> scanTypeVariables(referenced, names, visited));
         }
       }
@@ -161,25 +238,17 @@ public class KerMLTool extends KerMLToolTOP {
    * offenes Feature weiterhin als Quelle für Typvariablen behandelt.
    *
    * @param datatype Datentyp, dessen lokale und geerbte Features gesammelt werden
-   * @param features wirksames offenes Symbol pro Feature-Name oder ein leerer Eintrag
-   *                 für ein Feature ohne Typvariablen
+   * @param features wirksames Symbol pro Feature-Name
+   * @param openFeatures Namen der Features, aus denen Typvariablen abgeleitet werden
    * @param visited bereits besuchte Datentypen, um Zyklen in der Vererbung abzufangen
    */
   private void collectEffectiveFeatures(DatatypeSymbol datatype,
-      Map<String, Optional<FeatureSymbol>> features, Set<DatatypeSymbol> visited) {
+      Map<String, FeatureSymbol> features, Set<String> openFeatures, Set<DatatypeSymbol> visited) {
     if (!visited.add(datatype)) {
       return;
     }
-    if (datatype.isPresentAstNode()) {
-      var parentTypes = datatype.getAstNode().streamSpecializations()
-          .filter(ASTKerMLSuperclassing.class::isInstance)
-          .flatMap(ASTSpecialization::streamSuperTypes)
-          .collect(Collectors.toList());
-      for (var parentType : parentTypes) {
-        datatype.getEnclosingScope().resolveDatatype(parentType.printType())
-            .ifPresent(parent -> collectEffectiveFeatures(parent, features, visited));
-      }
-    }
+    superDatatypes(datatype)
+        .forEach(parent -> collectEffectiveFeatures(parent, features, openFeatures, visited));
     for (var feature : datatype.getSpannedScope().getLocalFeatureSymbols()) {
       var name = feature.getName();
       var types = featureTypes(feature);
@@ -187,13 +256,32 @@ public class KerMLTool extends KerMLToolTOP {
         continue;
       }
       boolean hasAst = feature.isPresentAstNode();
-      boolean redefinesOpenFeature = hasAst && features.getOrDefault(name, Optional.empty()).isPresent()
+      boolean redefinesOpenFeature = hasAst && openFeatures.contains(name)
           && feature.getAstNode().streamSpecializations()
               .anyMatch(ASTKerMLFeatureRedefinition.class::isInstance);
       boolean open = types.contains("Anything") || (types.isEmpty() && hasAst)
           || redefinesOpenFeature;
-      features.put(name, open ? Optional.of(feature) : Optional.empty());
+      features.put(name, feature);
+      if (open) {
+        openFeatures.add(name);
+      } else {
+        openFeatures.remove(name);
+      }
     }
+  }
+
+  private Stream<DatatypeSymbol> superDatatypes(DatatypeSymbol datatype) {
+    if (!datatype.isPresentAstNode()) {
+      return Stream.empty();
+    }
+    return datatype.getAstNode().streamSpecializations()
+        .filter(ASTKerMLSuperclassing.class::isInstance)
+        .flatMap(ASTSpecialization::streamSuperTypes)
+        .flatMap(parent -> resolveDatatype(datatype.getEnclosingScope(), parent.printType()).stream());
+  }
+
+  private Optional<DatatypeSymbol> resolveDatatype(IKerMLElementsScope scope, String name) {
+    return scope.resolveDatatype(name.replace("::", "."));
   }
 
   /**

@@ -5,6 +5,7 @@ import de.monticore.lang.kerml.KerMLMill;
 import de.monticore.lang.kerml.KerMLTool;
 import de.monticore.lang.kerml._symboltable.KerMLSymbols2Json;
 import de.monticore.symbols.basicsymbols._symboltable.TypeVarSymbol;
+import de.monticore.types.check.SymTypeExpression;
 import de.se_rwth.commons.logging.LogStub;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -114,7 +115,7 @@ public class KerML2BasicSymbolsTest {
   }
 
   @Test
-  public void testExportCollectionTypeVariables(@TempDir Path tempDir) {
+  public void testExportCollectionTypeVariablesAndSupertypes(@TempDir Path tempDir) {
     LogStub.init();
     var output = tempDir.resolve("Collections.kermlsym");
     new KerMLTool().run(new String[] {
@@ -136,5 +137,49 @@ public class KerML2BasicSymbolsTest {
           .extracting(TypeVarSymbol::getName)
           .containsExactlyElementsOf(entry.getValue());
     }
+
+    var expectedSupertypes = Map.of(
+        "Collection", List.<String>of(),
+        "OrderedCollection", List.of(
+            "Collections.Collection<Collections.OrderedCollection.elements>"),
+        "UniqueCollection", List.of(
+            "Collections.Collection<Collections.UniqueCollection.elements>"),
+        "Array", List.of("Collections.OrderedCollection<Collections.Array.elements>"),
+        "Bag", List.of("Collections.Collection<Collections.Bag.elements>"),
+        "Set", List.of("Collections.UniqueCollection<Collections.Set.elements>"),
+        "OrderedSet", List.of(
+            "Collections.OrderedCollection<Collections.OrderedSet.elements>",
+            "Collections.UniqueCollection<Collections.OrderedSet.elements>"),
+        "List", List.of("Collections.OrderedCollection<Collections.List.elements>"),
+        "Map", List.of(
+            "Collections.Collection<Collections.KeyValuePair<Collections.Map.key,Collections.Map.val>>"),
+        "OrderedMap", List.of(
+            "Collections.Map<Collections.OrderedMap.key,Collections.OrderedMap.val>",
+            "Collections.OrderedCollection<Collections.KeyValuePair<"
+                + "Collections.OrderedMap.key,Collections.OrderedMap.val>>"));
+    for (var entry : expectedSupertypes.entrySet()) {
+      var type = library.resolveType(entry.getKey()).orElseThrow();
+      assertThat(type.getSuperTypesList())
+          .as(entry.getKey())
+          .extracting(SymTypeExpression::printFullName)
+          .containsExactlyElementsOf(entry.getValue());
+    }
+  }
+
+  @Test
+  public void testExportForwardNonGenericSupertype(@TempDir Path tempDir) throws IOException {
+    LogStub.init();
+    var tool = new KerMLTool();
+    tool.init();
+    var model = KerMLMill.parser().parse_String(
+        "package Types { datatype Child :> Types::Parent; datatype Parent; }").orElseThrow();
+    var output = tempDir.resolve("Types.kermlsym");
+    tool.storeSymbols(tool.createSymbolTable(model), output.toString());
+
+    var types = new KerMLSymbols2Json().load(output.toString())
+        .resolveKerMLPackage("Types").orElseThrow().getSpannedScope();
+    assertThat(types.resolveType("Child").orElseThrow().getSuperTypesList())
+        .extracting(SymTypeExpression::printFullName)
+        .containsExactly("Types.Parent");
   }
 }
