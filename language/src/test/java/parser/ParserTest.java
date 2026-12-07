@@ -71,6 +71,34 @@ public class ParserTest {
 
   @ParameterizedTest
   @ValueSource(strings = {
+      "connect a to b;",
+      "connect [0..1] a to [1] b;",
+      "connect ([1] a, b, [1] targetEnd ::> c);"
+  })
+  public void testConnectionEndpointMultiplicity(String model) throws IOException {
+    assertTrue(parser.parse_String(model).isPresent());
+    assertFalse(parser.hasErrors());
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = {
+      "connect a[0..1] to b;",
+      "connect a to b[1];"
+  })
+  public void testRejectsPostfixConnectionEndpointMultiplicity(String model) throws IOException {
+    boolean failQuick = Log.isFailQuickEnabled();
+    Log.enableFailQuick(false);
+    try {
+      parser.parse_String(model);
+      assertTrue(parser.hasErrors());
+    } finally {
+      Log.clearFindings();
+      Log.enableFailQuick(failQuick);
+    }
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = {
       "a.b \\subseteq c",
       "a.b \\subset c",
       "a.b \\supseteq c",
