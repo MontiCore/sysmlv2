@@ -181,7 +181,7 @@ component grammar KerMLElements
 
   ConnectorEnd =
     MultiplicityPart? Expression
-    ("references" reference:MCQualifiedName)?;
+    (("::>" | "references") reference:MCQualifiedName)?;
 
   Step implements KerMLElement =
     Modifier "step"
