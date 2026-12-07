@@ -180,7 +180,7 @@ component grammar KerMLElements
     "from"? source:ConnectorEnd "to" target:ConnectorEnd;
 
   ConnectorEnd =
-    MultiplicityPart? Expression
+    MultiplicityPart? MCQualifiedName
     (("::>" | "references") reference:MCQualifiedName)?;
 
   Step implements KerMLElement =
