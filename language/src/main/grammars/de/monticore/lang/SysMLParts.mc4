@@ -607,7 +607,8 @@ component grammar SysMLParts
 
     // Used regularly in successions
     Endpoint =
-      SysMLCardinality? MCQualifiedName
-      Specialization* ;
+      SysMLCardinality?
+      (endName:Name ("references" | "::>"))?
+      MCQualifiedName ;
 
 }
