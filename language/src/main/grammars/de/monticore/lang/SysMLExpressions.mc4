@@ -196,6 +196,9 @@ component grammar SysMLExpressions
   SysMLCastExpression implements Expression =
     Expression "as" MCType ;
 
+  SysMLCastSelfExpression implements Expression =
+    "as" MCType ;
+
   TernaryExpression implements Expression =
     "if" condition:Expression "?" if:Expression "else" else:Expression ;
 

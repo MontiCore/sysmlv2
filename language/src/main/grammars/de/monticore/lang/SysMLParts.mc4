@@ -251,7 +251,7 @@ component grammar SysMLParts
 
   symbol scope InterfaceUsage implements SysMLUsage =
     Modifier OwnedCrossFeature? UserDefinedKeyword* "interface"
-    SysMLIdentifier? Name? SysMLCardinality? Specialization*
+    SysMLIdentifier? Name? SysMLCardinality? Specialization* DefaultValue?
     ("connect"? (
       (src:Endpoint "to" tgt:Endpoint) |
       ("(" Endpoint "," (Endpoint || ",")+ ")")
@@ -447,8 +447,9 @@ component grammar SysMLParts
    * case.
    */
   IncludedUseCaseUsage extends UseCaseUsage =
-      Modifier OwnedCrossFeature? UserDefinedKeyword* "include" ("use" "case")?
-      SysMLIdentifier? Name? SysMLCardinality? Specialization*
+      Modifier OwnedCrossFeature? UserDefinedKeyword* "include"
+      (("use" "case")? SysMLIdentifier? Name? | target:MCQualifiedName)
+      SysMLCardinality? Specialization*
       ("{"
         (AnalysisObjective | SysMLElement)*
         Expression?
@@ -572,14 +573,15 @@ component grammar SysMLParts
        "}" | ";") ;
 
     RenderingReference =
-      "render" MCQualifiedName
+      "render" MCQualifiedName SysMLCardinality?
       ("{"
           SysMLElement*
        "}" | ";") ;
 
     Expose implements SysMLElement =
       Modifier UserDefinedKeyword* "expose" MCQualifiedName
-      (("::" | ".") (Star:["*"] | Recursive:["**"]))?
+      (("::" | ".") Star:["*"])?
+      (("::" | ".") Recursive:["**"])?
       ("[" filter:Expression "]")?
       ("{"
           SysMLElement*

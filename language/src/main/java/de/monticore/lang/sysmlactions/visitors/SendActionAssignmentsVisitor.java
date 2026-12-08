@@ -25,9 +25,9 @@ public class SendActionAssignmentsVisitor implements SysMLActionsVisitor2 {
 
   @Override
   public void visit(ASTSendActionUsage node) {
-  var target = node.getTarget();
-  var value = node.getPayload();
-  assignments.put(target, value);
+    if (node.isPresentTarget() && node.isPresentPayload()) {
+      assignments.put(node.getTarget(), node.getPayload());
+    }
   }
 
   @Override

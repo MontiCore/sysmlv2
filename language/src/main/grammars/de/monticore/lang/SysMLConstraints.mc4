@@ -119,7 +119,7 @@ component grammar SysMLConstraints
       "}" | ";") ;
 
   ConcernReference implements SysMLElement =
-      "frame" MCQualifiedName
+      "frame" MCQualifiedName SysMLCardinality?
       ("{"
         SysMLElement*
       "}" | ";") ;

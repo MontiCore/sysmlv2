@@ -96,7 +96,6 @@ public class ParserTest {
       Log.enableFailQuick(failQuick);
     }
   }
-
   @ParameterizedTest
   @ValueSource(strings = {
       "a.b \\subseteq c",

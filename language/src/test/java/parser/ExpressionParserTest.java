@@ -84,6 +84,17 @@ public class ExpressionParserTest {
     assertThat(ast.get()).isInstanceOf(ASTElementOfExpression.class);
   }
 
+  @ParameterizedTest
+  @ValueSource(strings = {
+      "value as Safety",
+      "as Safety",
+      "@Safety and (as Safety).isMandatory"
+  })
+  public void testCastExpressions(String expression) throws IOException {
+    assertThat(parser.parse_StringExpression(expression)).isPresent();
+    assertThat(Log.getFindings()).isEmpty();
+  }
+
   /**
    * Checks that a function operation following a field access binds correctly.
    */

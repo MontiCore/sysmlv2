@@ -216,6 +216,9 @@ grammar SysMLv2 extends SysMLExpressions,
   SysMLSubsetting implements Specialization =
     (":>" | "subsets") superTypes:(MCType || ",")+ SysMLCardinality?;
 
+  SysMLCrossSubsetting implements Specialization =
+    ("=>" | "crosses") superTypes:(MCType || ",")+ SysMLCardinality?;
+
   SysMLRedefinition implements Specialization =
     (":>>" | "redefines") superTypes:(MCType || ",")+ SysMLCardinality?;
 

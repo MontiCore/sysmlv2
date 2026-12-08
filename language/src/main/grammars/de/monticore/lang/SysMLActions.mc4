@@ -127,7 +127,7 @@ component grammar SysMLActions
 
   InlineSendActionUsage extends InlineActionUsage =
     Modifier OwnedCrossFeature? UserDefinedKeyword* "action"? SysMLIdentifier? Name? SysMLCardinality? Specialization*
-    "send" payload:Expression
+    "send" payload:Expression?
     ("via" sender:MCQualifiedName)?
     ("to" target:MCQualifiedName)?
     ("{"
@@ -136,9 +136,16 @@ component grammar SysMLActions
 
   SendActionUsage implements OccurrenceUsageElement extends ActionUsage =
     Modifier OwnedCrossFeature? UserDefinedKeyword* "action"? SysMLIdentifier? Name? SysMLCardinality? Specialization*
-    "send" payload:Expression
+    "send" payload:Expression?
     ("via" sender:MCQualifiedName)?
     ("to" target:MCQualifiedName)?
+    ("{"
+       SysMLElement*
+     "}" | ";") ;
+
+  TerminateActionUsage implements OccurrenceUsageElement extends ActionUsage =
+    Modifier OwnedCrossFeature? UserDefinedKeyword* ("action" SysMLIdentifier? Name? SysMLCardinality? Specialization*)?
+    "terminate" target:Expression?
     ("{"
        SysMLElement*
      "}" | ";") ;
@@ -198,7 +205,7 @@ component grammar SysMLActions
    * qualified name or feature chain for the source action usage
    */
   SysMLFirstSuccession implements ActionElement =
-    "first" MCQualifiedName ";" ;
+    Modifier "first" MCQualifiedName ";" ;
 
   /**
    * A succession within the body of an action definition or usage may be given a guard condition. A guard is given as a
