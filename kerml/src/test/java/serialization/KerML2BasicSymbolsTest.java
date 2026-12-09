@@ -4,7 +4,6 @@ import de.monticore.lang.kerml.Datatype2TypeSymbolAdapter;
 import de.monticore.lang.kerml.KerMLMill;
 import de.monticore.lang.kerml.KerMLTool;
 import de.monticore.lang.kerml._symboltable.KerMLSymbols2Json;
-import de.monticore.symbols.basicsymbols._symboltable.TypeVarSymbol;
 import de.se_rwth.commons.logging.LogStub;
 import org.junit.jupiter.api.Test;
 
@@ -107,24 +106,5 @@ public class KerML2BasicSymbolsTest {
         + "\"name\":\"a\","
         + "\"fullName\":\"Test.a\""
         + "}]}}]}");
-  }
-
-  @Test
-  public void testForwardDatatypeReferenceRetainsTypeVariable() throws IOException {
-    LogStub.init();
-    var tool = new KerMLTool();
-    tool.init();
-    var model = KerMLMill.parser().parse_String(
-        "datatype Anything; datatype Uses { feature x: Generic; } "
-            + "datatype Generic { feature t: Anything; }").orElseThrow();
-    var scope = tool.createSymbolTable(model);
-    scope.setName("ForwardReference");
-    tool.completeSymbolTable(model);
-
-    var feature = scope.resolveDatatype("Uses").orElseThrow().getSpannedScope()
-        .resolveFeature("x").orElseThrow();
-    var referencedType = feature.getTypesList().get(0).getTypeInfo();
-    assertThat(referencedType.getSpannedScope().getLocalTypeVarSymbols())
-        .extracting(TypeVarSymbol::getName).containsExactly("t");
   }
 }

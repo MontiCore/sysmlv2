@@ -3,7 +3,7 @@
   "name": "ControlFunctions",
   "symbols": [
     {
-      "kind": "de.monticore.lang.kermlelements._symboltable.PackageDeclarationSymbol",
+      "kind": "de.monticore.lang.kermlelements._symboltable.KerMLPackageSymbol",
       "name": "ControlFunctions",
       "fullName": "ControlFunctions",
       "spannedScope": {

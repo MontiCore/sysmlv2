@@ -3,7 +3,7 @@
   "name": "Collections",
   "symbols": [
     {
-      "kind": "de.monticore.lang.kermlelements._symboltable.PackageDeclarationSymbol",
+      "kind": "de.monticore.lang.kermlelements._symboltable.KerMLPackageSymbol",
       "name": "Collections",
       "fullName": "Collections",
       "spannedScope": {
