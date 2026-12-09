@@ -3,7 +3,6 @@ package parser;
 
 import de.monticore.lang.sysmlv2.SysMLv2Mill;
 import de.monticore.lang.sysmlv2.SysMLv2Tool;
-import de.monticore.lang.sysmlv2._parser.SysMLv2Parser;
 import de.se_rwth.commons.logging.Log;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
@@ -15,8 +14,6 @@ import java.nio.file.Path;
 import java.util.stream.Collectors;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Checks official training and validation models
@@ -68,7 +65,7 @@ public class OfficialParserTest {
         .filter(p -> p.toFile().getName().endsWith(".sysml"))
         .collect(Collectors.toList());
 
-    assertThat(models).hasSize(244);
+    assertThat(models).hasSize(252);
     var successful = 0;
     var lines = 0;
 
@@ -89,7 +86,7 @@ public class OfficialParserTest {
     }
 
     //System.out.println("Success rate: " + successful + "/" + 243 + " (" + lines + " findings)");
-    assertThat(successful).isEqualTo(244);
+    assertThat(successful).isEqualTo(models.size());
     assertThat(Log.getFindings()).isEmpty();
   }
 

@@ -7,10 +7,12 @@ package ViewTest {
 	part def S;
 	
 	concern def C {
+	    subject;
 		stakeholder s : S;
 	}
 	
 	concern c : C {
+	    subject;
 		stakeholder s1;
 	}
 	
@@ -39,6 +41,10 @@ package ViewTest {
 			// Note: "expose" imports all.
 			alias vp2 for p2;
 		}
+	}
+
+	view v : V {
+		render r [0..*];
 	}
 
 }

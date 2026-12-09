@@ -1,7 +1,7 @@
 package RequirementTest {
 	constraint def C;
 	constraint c : C;
-	import q::**;
+	private import q::**;
 	requirement def R {
 		assume constraint c1 : C;
 		require c;
@@ -26,4 +26,13 @@ package RequirementTest {
 	not satisfy r1 by p;
 	assert not satisfy r1 by q;
 	
+	constraint c1;
+	constraint c2;
+	concern c3;
+	
+	requirement def R2 {
+		assume c1 [0..*];
+		require c2 [0..*];
+		frame c3[0..*];
+	}
 }

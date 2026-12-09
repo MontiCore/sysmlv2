@@ -132,6 +132,8 @@ component grammar SysMLBasis
    * Für mehr Informationen siehe https://www.omg.org/spec/SysML/2.0/Language/PDF
    * Kapitel 7.13.2
    */
-  OwnedCrossFeature = "end" ["ref"]? Name? SysMLCardinality? Specialization* ;
+  OwnedCrossFeature = "end"
+    (crossCardinality:SysMLCardinality ["ref"] | ["ref"]? Name? SysMLCardinality?)
+    Specialization* ;
 
 }
