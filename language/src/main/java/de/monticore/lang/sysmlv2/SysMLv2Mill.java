@@ -87,7 +87,7 @@ public class SysMLv2Mill extends SysMLv2MillTOP {
       return;
     }
 
-    globalScope.putSymbolDeSer("de.monticore.lang.kermlelements._symboltable.PackageDeclarationSymbol",
+    globalScope.putSymbolDeSer("de.monticore.lang.kermlelements._symboltable.KerMLPackageSymbol",
         new SysMLPackageSymbolDeSer());
     var libraryPackage = globalScope.getSymbols2Json().load(url)
         .resolveSysMLPackage(packageName).orElseThrow();

@@ -1,7 +1,6 @@
 package de.monticore.lang.kerml;
 
 import de.monticore.lang.kerml._symboltable.IKerMLScope;
-import de.monticore.lang.kermlelements._ast.ASTFeature;
 import de.monticore.lang.kermlelements._symboltable.DatatypeSymbol;
 import de.monticore.lang.kermlelements._symboltable.IKerMLElementsScope;
 import de.monticore.symbols.basicsymbols.BasicSymbolsMill;
