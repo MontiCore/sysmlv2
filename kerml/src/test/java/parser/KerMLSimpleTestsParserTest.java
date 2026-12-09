@@ -38,7 +38,7 @@ public class KerMLSimpleTestsParserTest {
       "Dependencies.kerml",
       "Expansion.kerml",
       "Expressions.kerml",
-      // "FeatureChains.kerml",
+      "FeatureChains.kerml",
       "FeatureInheritance.kerml",
       // "Features.kerml",
       // "Filtering.kerml",
