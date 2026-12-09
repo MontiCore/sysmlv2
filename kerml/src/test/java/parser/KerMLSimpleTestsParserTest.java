@@ -34,7 +34,7 @@ public class KerMLSimpleTestsParserTest {
       "Classifiers.kerml",
       // "Comments.kerml",
       "Conjugation.kerml",
-      // "Connectors.kerml",
+      "Connectors.kerml",
       // "Dependencies.kerml",
       "Expansion.kerml",
       // "Expressions.kerml",
