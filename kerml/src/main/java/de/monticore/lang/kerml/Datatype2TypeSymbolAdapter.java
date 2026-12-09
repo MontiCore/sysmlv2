@@ -34,7 +34,8 @@ public class Datatype2TypeSymbolAdapter extends TypeSymbol {
     var features = scope.getLocalFeatureSymbols();
     var anythingFeatures = features.stream()
         .filter(f -> f.getTypesList().stream()
-            .anyMatch(t -> t.printFullName().equals("Anything")));
+            .anyMatch(t -> t.printFullName().equals("Anything"))
+        );
     var typeVars = anythingFeatures.map(f ->
         BasicSymbolsMill.typeVarSymbolBuilder()
           .setName(f.getName())
