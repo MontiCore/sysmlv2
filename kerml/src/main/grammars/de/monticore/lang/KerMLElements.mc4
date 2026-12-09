@@ -170,15 +170,18 @@ component grammar KerMLElements
   Connector implements KerMLElement =
     Modifier UserDefinedKeyword* "connector" ["all"]?
     KerMLIdentifier? Name? MultiplicityPart? Specialization* DefaultValue?
-    BinaryConnectorDeclaration?
+    (BinaryConnectorDeclaration| NaryConnectorDeclaration)?
     ("{" KerMLElement* "}" | ";");
+
+  NaryConnectorDeclaration =
+    "(" ConnectorEnd ("," ConnectorEnd)+ ")";
 
   BinaryConnectorDeclaration =
     "from"? source:ConnectorEnd "to" target:ConnectorEnd;
 
   ConnectorEnd =
     MultiplicityPart? Expression
-    ("references" reference:MCQualifiedName)?;
+    (("::>" | "references") reference:MCQualifiedName)?;
 
   Step implements KerMLElement =
     Modifier "step"
