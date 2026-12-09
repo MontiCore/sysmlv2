@@ -10,6 +10,15 @@ grammar KerML
 
   KerMLModel = KerMLElement*;
 
+  @Override
+  token ML_COMMENT = "/*" .*? "*/" : -> channel(DEFAULT_TOKEN_CHANNEL);
+
+  token MultilineNote = "//*" .*? "*/" : -> channel(HIDDEN);
+
+  @Override
+  token SL_COMMENT =
+      "//" (~('*' | '\n' | '\r') (~('\n' | '\r'))*)? : -> channel(HIDDEN);
+
   /* Matches anything except a single quote */
   fragment token Anything = ~ ('\'');
 
