@@ -8,7 +8,8 @@ component grammar KerMLElements
       de.monticore.UMLModifier,
       de.monticore.Cardinality  // Cardinality
 {
-  DocBlock implements KerMLElement = "doc";
+  DocBlock implements KerMLElement =
+    "doc" KerMLIdentifier? Name? ("locale" locale:String)? body:ML_COMMENT;
 
   // The Specification calls it PrefixMetadataMember
   UserDefinedKeyword =
@@ -266,13 +267,14 @@ component grammar KerMLElements
     ("{" KerMLElement* "}" | ";");
 
   CommentElement implements KerMLElement =
-    "comment" KerMLIdentifier? Name?
-    ("about" MCQualifiedName ("," MCQualifiedName)*)?
+    ("comment" KerMLIdentifier? Name?
+      ("about" MCQualifiedName ("," MCQualifiedName)*)?
+    )?
     ("locale" locale:String)?
-    ("{" KerMLElement* "}" | ";")?;
+    body:ML_COMMENT;
 
   TextualRepresentation implements KerMLElement =
-    ("rep" KerMLIdentifier? Name?)? "language" language:String;
+    ("rep" KerMLIdentifier? Name?)? "language" language:String body:ML_COMMENT;
 
   Succession implements KerMLElement =
     Modifier UserDefinedKeyword* "succession" ["all"]?
