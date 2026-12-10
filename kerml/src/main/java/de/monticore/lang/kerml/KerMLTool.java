@@ -4,6 +4,8 @@ package de.monticore.lang.kerml;
 import de.monticore.lang.kerml._ast.ASTKerMLModel;
 import de.monticore.lang.kerml._symboltable.IKerMLArtifactScope;
 import de.monticore.lang.kerml._symboltable.KerMLSymbols2Json;
+import de.monticore.lang.kermlelements._symboltable.IKerMLElementsScope;
+import de.monticore.lang.kermlelements._symboltable.KerMLPackageSymbol;
 import de.se_rwth.commons.logging.Log;
 import org.apache.commons.cli.DefaultParser;
 import org.apache.commons.cli.ParseException;
@@ -57,22 +59,39 @@ public class KerMLTool extends KerMLToolTOP {
 
   @Override
   public void storeSymbols(IKerMLArtifactScope scope, String path) {
-    var visitor = new DatatypeCollector();
-    var traverser = KerMLMill.traverser();
-    traverser.add4KerMLElements(visitor);
-    scope.accept(traverser);
-
     var exportScope = KerMLMill.artifactScope();
     if (scope.isPresentName()) {
       exportScope.setName(scope.getName());
     }
     exportScope.setPackageName(scope.getPackageName());
-    for (var datatype : visitor.getDatatypes()) {
+    exportDatatypes(scope, exportScope);
+    new KerMLSymbols2Json().store(exportScope, path);
+  }
+
+  private void exportDatatypes(IKerMLElementsScope source, IKerMLElementsScope target) {
+    for (var datatype : source.getLocalDatatypeSymbols()) {
       var type = new Datatype2TypeSymbolAdapter(datatype);
       type.setFullName(datatype.getFullName());
       type.setPackageName(datatype.getPackageName());
-      exportScope.add(type);
+      target.add(type);
     }
-    new KerMLSymbols2Json().store(exportScope, path);
+
+    for (var child : source.getSubScopes()) {
+      var childTarget = target;
+      if (child.isPresentSpanningSymbol()
+          && child.getSpanningSymbol() instanceof KerMLPackageSymbol) {
+        var sourcePackage = (KerMLPackageSymbol) child.getSpanningSymbol();
+        childTarget = KerMLMill.scope();
+        var exportedPackage = KerMLMill.kerMLPackageSymbolBuilder()
+            .setName(sourcePackage.getName())
+            .setFullName(sourcePackage.getFullName())
+            .setPackageName(sourcePackage.getPackageName())
+            .setSpannedScope(childTarget)
+            .build();
+        target.add(exportedPackage);
+        target.addSubScope(childTarget);
+      }
+      exportDatatypes(child, childTarget);
+    }
   }
 }
