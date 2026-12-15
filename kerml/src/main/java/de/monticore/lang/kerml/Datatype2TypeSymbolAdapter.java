@@ -15,8 +15,11 @@ public class Datatype2TypeSymbolAdapter extends TypeSymbol {
 
   public Datatype2TypeSymbolAdapter(DatatypeSymbol adaptee) {
     super(adaptee.getName());
+
+    // typeVars hinzufügen
+    var typeVars = convertFeature2TypeVar(adaptee.getEffectiveFeatures());
     setSpannedScope(BasicSymbolsMill.scope());
-    convertFeature2TypeVar(adaptee.getEffectiveFeatures()).forEach(this::addTypeVarSymbol);
+    typeVars.forEach(typeVar -> getSpannedScope().add(typeVar));
   }
 
   /**
