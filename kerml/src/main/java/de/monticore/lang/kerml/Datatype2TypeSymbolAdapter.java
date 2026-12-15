@@ -20,9 +20,10 @@ public class Datatype2TypeSymbolAdapter extends TypeSymbol {
   }
 
   /**
-   * KerML kennt keine generischen Typen wie in MontiCore. Ein Feature vom
-   * Typ Anything steht für eine Typvariable. Bei einem generischen Feature-Typ
-   * übernehmen wir dessen freie Parameter, z. B. key und val von KeyValuePair.
+   * Sammelt features mit Type "Base::Anything" und konvertiert sie zu
+   * TypeVariablen. Es handelt sich um eine Heuristik: KerML kennt keine
+   * generischen Typen wie sie es in MontiCore gibt. Die beste Erkennung von
+   * etwas "generischem" scheint bisher der Typ eines Features zu sein.
    */
   protected List<TypeVarSymbol> convertFeature2TypeVar(List<FeatureSymbol> features) {
     var names = new LinkedHashSet<String>();
