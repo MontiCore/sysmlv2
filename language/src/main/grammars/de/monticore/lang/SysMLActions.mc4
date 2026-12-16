@@ -234,6 +234,10 @@ component grammar SysMLActions
       Expression?
     "}" | ";") ;
 
+  astrule CalcDef =
+    deps:Name*
+  ;
+
   symbol scope CalcUsage implements SysMLUsage =
     Modifier OwnedCrossFeature? UserDefinedKeyword* "calc" SysMLIdentifier? Name? SysMLCardinality? Specialization*
     DefaultValue?
