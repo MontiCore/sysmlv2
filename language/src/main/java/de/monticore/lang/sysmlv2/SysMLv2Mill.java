@@ -37,6 +37,7 @@ public class SysMLv2Mill extends SysMLv2MillTOP {
     SysMLv2Mill.loadScalarValuesFromSym();
     SysMLv2Mill.addScalarFunctionsTypes();
     SysMLv2Mill.addControlFunctionsTypes();
+    SysMLv2Mill.addSequenceFunctionsTypes();
     SysMLv2Mill.loadCollectionValuesFromSym();
     SysMLv2Mill.addVectorValuesTypes();
     SysMLv2Mill.addCollectionTypes();
@@ -159,6 +160,15 @@ public class SysMLv2Mill extends SysMLv2MillTOP {
     // T[] wird im Compatibility Calculator als kompatible Eingabe behandelt.
     // Streams werden dadurch nicht als Eingabe unterstützt.
     _loadLibraryFromSym("ControlFunctions");
+  }
+
+  protected static void addSequenceFunctionsTypes() {
+    getMill()._addSequenceFunctionsTypes();
+  }
+
+  protected void _addSequenceFunctionsTypes() {
+    // Die handgeschriebene Sym-Datei enthält aktuell nur intersection und excludes
+    _loadLibraryFromSym("SequenceFunctions");
   }
 
   public static void loadCollectionValuesFromSym() {
