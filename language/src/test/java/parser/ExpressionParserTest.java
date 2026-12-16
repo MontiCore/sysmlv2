@@ -1,6 +1,12 @@
 package parser;
 
+import de.monticore.expressions.commonexpressions._ast.ASTBooleanAndOpExpression;
 import de.monticore.expressions.commonexpressions._ast.ASTCallExpression;
+import de.monticore.expressions.commonexpressions._ast.ASTDivideExpression;
+import de.monticore.expressions.commonexpressions._ast.ASTEqualsExpression;
+import de.monticore.expressions.commonexpressions._ast.ASTMinusPrefixExpression;
+import de.monticore.lang.sysmlexpressions._ast.ASTCalcDefPowerExpression;
+import de.monticore.lang.sysmlexpressions._ast.ASTConditionalAndExpression;
 import de.monticore.lang.sysmlexpressions._ast.ASTElementOfExpression;
 import de.monticore.lang.sysmlexpressions._ast.ASTSysMLInstantiation;
 import de.monticore.lang.sysmlv2.SysMLv2Mill;
@@ -14,6 +20,8 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import de.monticore.lang.sysmlexpressions._ast.ASTSysMLFunctionOperationExpression;
 import de.monticore.expressions.commonexpressions._ast.ASTFieldAccessExpression;
+import de.monticore.expressions.commonexpressions._ast.ASTMultExpression;
+import de.monticore.lang.sysmlexpressions._ast.ASTPowerExpression;
 
 import java.io.IOException;
 
@@ -113,6 +121,104 @@ public class ExpressionParserTest {
     assertThat(ast.get())
         .isInstanceOf(ASTSysMLFunctionOperationExpression.class);
   }
+
+  @Test
+  public void testPowerExpressionPrecedence() throws IOException {
+    var ast = parser.parse_StringExpression("b * x ** y");
+
+    assertThat(ast).isPresent();
+    assertThat(Log.getFindings()).isEmpty();
+
+    assertThat(ast.get()).isInstanceOf(ASTMultExpression.class);
+
+    var multiplication = (ASTMultExpression) ast.get();
+
+    assertThat(multiplication.getLeft()).isNotNull();
+    assertThat(multiplication.getRight())
+        .isInstanceOf(ASTPowerExpression.class);
+  }
+  @Test
+  public void testPowerExpressionPrecedenceCalcDef() throws IOException {
+    var ast = parser.parse_StringExpression("b * x ^ y");
+
+    assertThat(ast).isPresent();
+    assertThat(Log.getFindings()).isEmpty();
+
+    assertThat(ast.get()).isInstanceOf(ASTMultExpression.class);
+
+    var multiplication = (ASTMultExpression) ast.get();
+
+    assertThat(multiplication.getLeft()).isNotNull();
+    assertThat(multiplication.getRight())
+        .isInstanceOf(ASTCalcDefPowerExpression.class);
+  }
+
+  @Test
+  public void testPowerExpressionPriorityOverDivision() throws IOException {
+    var ast = parser.parse_StringExpression("x^3/C");
+
+    assertThat(ast).isPresent();
+    assertThat(Log.getFindings()).isEmpty();
+
+    assertThat(ast.get()).isInstanceOf(ASTDivideExpression.class);
+
+    var division = (ASTDivideExpression) ast.get();
+
+    assertThat(division.getRight()).isNotNull();
+    assertThat(division.getLeft())
+        .isInstanceOf(ASTCalcDefPowerExpression.class);
+  }
+
+  @Test
+  public void testPowerExpressionPriorityOverUnaryMinus() throws IOException {
+    var ast = parser.parse_StringExpression("-x**2");
+
+    assertThat(ast).isPresent();
+    assertThat(Log.getFindings()).isEmpty();
+
+    assertThat(ast.get()).isInstanceOf(ASTMinusPrefixExpression.class);
+
+    var minus_prefix_expression = (ASTMinusPrefixExpression) ast.get();
+
+    assertThat(minus_prefix_expression.getExpression()).isNotNull();
+    assertThat(minus_prefix_expression.getExpression())
+        .isInstanceOf(ASTPowerExpression.class);
+  }
+
+  @Test
+  public void testPowerExpressionPriorityOverEqualsEquals() throws IOException {
+    var ast = parser.parse_StringExpression("a == b ** 2");
+
+    assertThat(ast).isPresent();
+    assertThat(Log.getFindings()).isEmpty();
+
+    assertThat(ast.get()).isInstanceOf(ASTEqualsExpression.class);
+
+    var equals_expression = (ASTEqualsExpression) ast.get();
+
+    assertThat(equals_expression.getLeft()).isNotNull();
+    assertThat(equals_expression.getRight())
+        .isInstanceOf(ASTPowerExpression.class);
+  }
+
+
+  @Test
+  public void testPowerExpressionPriorityOverConditionalAnd() throws IOException {
+    var ast = parser.parse_StringExpression("a and b ** 2");
+
+    assertThat(ast).isPresent();
+    assertThat(Log.getFindings()).isEmpty();
+
+    assertThat(ast.get()).isInstanceOf(ASTConditionalAndExpression.class);
+
+    var and_expression = (ASTConditionalAndExpression) ast.get();
+
+    assertThat(and_expression.getLeft()).isNotNull();
+    assertThat(and_expression.getRight())
+        .isInstanceOf(ASTPowerExpression.class);
+  }
+
+
 
   /**
    * Checks that qualified names on both sides of a function operation
