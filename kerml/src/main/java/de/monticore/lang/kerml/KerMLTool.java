@@ -38,6 +38,7 @@ public class KerMLTool extends KerMLToolTOP {
         }
         var scope = createSymbolTable(model);
         if (cmd.hasOption("symboltable")) {
+          completeSymbolTable(model);
           storeSymbols(scope, cmd.getOptionValue("symboltable"));
         }
       }
