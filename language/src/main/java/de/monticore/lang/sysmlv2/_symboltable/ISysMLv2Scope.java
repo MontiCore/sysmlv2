@@ -15,6 +15,7 @@ import de.monticore.lang.sysmlparts._symboltable.PartDefSymbol;
 import de.monticore.lang.sysmlparts._symboltable.SysMLPackageSymbol;
 import de.monticore.lang.sysmloccurrences.symboltable.adapters.ItemDef2TypeSymbolAdapter;
 import de.monticore.lang.sysmloccurrences.symboltable.adapters.OccurrenceDef2TypeSymbolAdapter;
+import de.monticore.lang.sysmlparts._symboltable.AttributeDefSymbol;
 import de.monticore.lang.sysmlparts._symboltable.AttributeUsageSymbol;
 import de.monticore.lang.sysmlparts._symboltable.PartUsageSymbol;
 import de.monticore.lang.sysmlparts._symboltable.PortUsageSymbol;
@@ -374,20 +375,13 @@ public interface ISysMLv2Scope extends ISysMLv2ScopeTOP {
     for (AttributeUsageSymbol attrUsage : attributes) {
       var types = attrUsage.getTypesList();
 
-      if (types.size() == 1) {
-        var attributeType = types.get(0);
+      if (types.size() == 1 || (types.isEmpty() && isPresentSpanningSymbol()
+          && getSpanningSymbol() instanceof AttributeDefSymbol
+          && new AttributeDef2TypeSymbolAdapter((AttributeDefSymbol) getSpanningSymbol())
+              .getFieldTypeParameter(attrUsage).isPresent())) {
 
         // we omit to set the ASTNode
         var variable = new AttributeUsage2VariableSymbolAdapter(attrUsage);
-
-        // Jetzt direkt korrekt im Completer
-        /*if(attrUsage.getAstNode().getCardinality().isPresent()) {
-          variable.setType(SymTypeExpressionFactory.createTypeArray
-          (attributeType.getTypeInfo(), 1,
-              attributeType));
-        }else {
-          variable.setType(attributeType);
-        }*/
 
         adapted.add(variable);
       }
