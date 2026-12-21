@@ -51,7 +51,7 @@ public class KerMLTool extends KerMLToolTOP {
   public void completeSymbolTable(ASTKerMLModel node) {
     var traverser = KerMLMill.traverser();
     traverser.add4KerMLElements(new KerMLTypesCompleter());
-    // Visiting artifact scope _and_ the AST requires two calls
+    node.accept(traverser);
     if (node.getEnclosingScope() != null) {
       node.getEnclosingScope().accept(traverser);
     }
