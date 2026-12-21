@@ -2,11 +2,13 @@
 package de.monticore.lang.sysmlparts.symboltable.adapters;
 
 import com.google.common.base.Preconditions;
+import de.monticore.lang.sysmlparts._symboltable.AttributeDefSymbol;
 import de.monticore.lang.sysmlparts._symboltable.AttributeUsageSymbol;
 import de.monticore.symbols.oosymbols._symboltable.FieldSymbol;
 import de.monticore.symbols.oosymbols._symboltable.IOOSymbolsScope;
 import de.monticore.symboltable.modifiers.AccessModifier;
 import de.monticore.types.check.SymTypeExpression;
+import de.monticore.types.check.SymTypeExpressionFactory;
 import de.se_rwth.commons.SourcePosition;
 
 public class AttributeUsage2VariableSymbolAdapter extends FieldSymbol {
@@ -52,6 +54,14 @@ public class AttributeUsage2VariableSymbolAdapter extends FieldSymbol {
 
   @Override
   public SymTypeExpression getType() {
+    var scope = getAdaptee().getEnclosingScope();
+    if (scope.isPresentSpanningSymbol() && scope.getSpanningSymbol() instanceof AttributeDefSymbol) {
+      var typeVar = new AttributeDef2TypeSymbolAdapter((AttributeDefSymbol) scope.getSpanningSymbol())
+          .getFieldTypeParameter(getAdaptee());
+      if (typeVar.isPresent()) {
+        return SymTypeExpressionFactory.createTypeVariable(typeVar.get());
+      }
+    }
     return getAdaptee().getTypes(0);
   }
 

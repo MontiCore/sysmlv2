@@ -11,12 +11,14 @@ import de.monticore.lang.sysmlbasis._visitor.SysMLBasisVisitor2;
 import de.monticore.lang.sysmlconstraints._ast.ASTRequirementSubject;
 import de.monticore.lang.sysmlconstraints._symboltable.RequirementSubjectSymbol;
 import de.monticore.lang.sysmlconstraints._visitor.SysMLConstraintsVisitor2;
+import de.monticore.lang.sysmlparts._ast.ASTAttributeDef;
 import de.monticore.lang.sysmlparts._ast.ASTAttributeUsage;
 import de.monticore.lang.sysmlparts._ast.ASTPartUsage;
 import de.monticore.lang.sysmlparts._ast.ASTPortUsage;
 import de.monticore.lang.sysmlparts._symboltable.AttributeUsageSymbol;
 import de.monticore.lang.sysmlparts._symboltable.PortUsageSymbol;
 import de.monticore.lang.sysmlparts._visitor.SysMLPartsVisitor2;
+import de.monticore.lang.sysmlparts.symboltable.adapters.AttributeDef2TypeSymbolAdapter;
 import de.monticore.lang.sysmlv2.SysMLv2Mill;
 import de.monticore.lang.sysmlv2._ast.ASTSysMLRedefinition;
 import de.monticore.lang.sysmlv2._symboltable.AnonymousReferenceSymbol;
@@ -41,6 +43,14 @@ import java.util.stream.Collectors;
 public class TypesCompleter implements SysMLBasisVisitor2, SysMLPartsVisitor2,
     SysMLConstraintsVisitor2, SysMLActionsVisitor2, SysMLv2Visitor2
 {
+
+  @Override
+  public void endVisit(ASTAttributeDef node) {
+    if (node.isPresentSymbol()) {
+      // Persist field type parameters even if the definition has not yet been resolved as a type.
+      new AttributeDef2TypeSymbolAdapter(node.getSymbol()).getTypeParameterList();
+    }
+  }
 
   private List<SymTypeExpression> getTypeCompletion(
       List<ASTSpecialization> specializationList,
@@ -154,7 +164,9 @@ public class TypesCompleter implements SysMLBasisVisitor2, SysMLPartsVisitor2,
             }
           }
           else if(mcType.getDefiningSymbol().isEmpty()) {
-            Log.warn("Defining symbol for " + mcType.printType() + " was not set.");
+            if (!AttributeDef2TypeSymbolAdapter.isBaseAnything(mcType)) {
+              Log.warn("Defining symbol for " + mcType.printType() + " was not set.");
+            }
           }
           else if(!(mcType.getDefiningSymbol().get() instanceof TypeSymbol)) {
             Log.warn("Defining symbol for " + mcType.printType() + " is not a TypeSymbol");

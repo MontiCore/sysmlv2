@@ -4,7 +4,9 @@ import de.monticore.expressions.commonexpressions._symboltable.ICommonExpression
 import de.monticore.lang.componentconnector.StreamTimingUtil;
 import de.monticore.lang.sysmlparts._ast.ASTPartDef;
 import de.monticore.lang.sysmlparts._ast.ASTPartUsage;
+import de.monticore.lang.sysmlparts._symboltable.AttributeDefSymbol;
 import de.monticore.lang.sysmlparts._symboltable.PortDefSymbol;
+import de.monticore.lang.sysmlparts.symboltable.adapters.AttributeDef2TypeSymbolAdapter;
 import de.monticore.lang.sysmlstates._ast.ASTStateDef;
 import de.monticore.lang.sysmlstates._ast.ASTStateUsage;
 import de.monticore.lang.sysmlv2._symboltable.ISysMLv2ArtifactScope;
@@ -12,12 +14,15 @@ import de.monticore.lang.sysmlv2._symboltable.ISysMLv2GlobalScope;
 import de.monticore.lang.sysmlv2._symboltable.ISysMLv2Scope;
 import de.monticore.symbols.basicsymbols._symboltable.IBasicSymbolsScope;
 import de.monticore.symbols.basicsymbols._symboltable.TypeSymbol;
+import de.monticore.symbols.basicsymbols._symboltable.VariableSymbol;
 import de.monticore.symboltable.ISymbol;
 import de.monticore.symboltable.modifiers.AccessModifier;
 import de.monticore.types.check.SymTypeExpression;
 import de.monticore.types.check.SymTypeExpressionFactory;
 import de.monticore.types.check.SymTypeOfFunction;
 import de.monticore.types.check.SymTypeSourceInfo;
+import de.monticore.types.check.SymTypeVariable;
+import de.monticore.types3.generics.TypeParameterRelations;
 import de.monticore.types3.util.TypeContextCalculator;
 import de.monticore.types3.util.WithinScopeBasicSymbolsResolver;
 import de.monticore.types3.util.WithinTypeBasicSymbolsResolver;
@@ -42,6 +47,47 @@ public class SysMLWithinScopeBasicSymbolResolver extends
   }
 
   @Override
+  protected Optional<SymTypeExpression> resolveVariableWithoutSuperTypes(
+      IBasicSymbolsScope enclosingScope, String name) {
+    Log.errorIfNull(enclosingScope);
+    Log.errorIfNull(name);
+    Optional<VariableSymbol> variable = resolverHotfix(() ->
+        enclosingScope.resolveVariable(name, AccessModifier.ALL_INCLUSION, getVariablePredicate()));
+    if (variable.isEmpty()) {
+      return Optional.empty();
+    }
+    SymTypeExpression type = variable.get().getType();
+    if (type == null) {
+      Log.error("0xFD489 internal error: incorrect symbol table, variable symbol "
+          + variable.get().getFullName() + " has no type set.");
+      return Optional.empty();
+    }
+
+    var replacements = TypeParameterRelations.getFreeVariableReplaceMap(type, enclosingScope);
+    // Unbound attribute fields are type variables even without a target type.
+    replacements.keySet().removeIf(this::isAttributeFieldTypeParameter);
+    SymTypeExpression result = TypeParameterRelations.replaceTypeVariables(type, replacements);
+    result.getSourceInfo().setSourceSymbol(variable.get());
+    return Optional.of(result);
+  }
+
+  private boolean isAttributeFieldTypeParameter(SymTypeVariable variable) {
+    if (!variable.hasTypeVarSymbol()) {
+      return false;
+    }
+    var symbol = variable.getTypeVarSymbol();
+    var scope = symbol.getEnclosingScope();
+    if (!(scope instanceof ISysMLv2Scope) || !scope.isPresentSpanningSymbol()
+        || !(scope.getSpanningSymbol() instanceof AttributeDefSymbol)) {
+      return false;
+    }
+    var definition = new AttributeDef2TypeSymbolAdapter((AttributeDefSymbol) scope.getSpanningSymbol());
+    return ((ISysMLv2Scope) scope).getLocalAttributeUsageSymbols().stream()
+        .anyMatch(field -> definition.getFieldTypeParameter(field)
+            .map(parameter -> parameter == symbol).orElse(false));
+  }
+
+  @Override
   protected Optional<SymTypeExpression> _resolveNameAsExpr(
       IBasicSymbolsScope enclosingScope, String name) {
     Log.errorIfNull(enclosingScope);
@@ -60,8 +106,9 @@ public class SysMLWithinScopeBasicSymbolResolver extends
     //++++++++++ modify start here ++++++++++
 
     if (optVar.isPresent() && enclosingScope instanceof ISysMLv2Scope &&
-        (optVar.get().hasTypeInfo() ||
-        optVar.get().isArrayType() && optVar.get().asArrayType().getArgument().hasTypeInfo())
+        (optVar.get().hasTypeInfo() && !optVar.get().isTypeVariable() ||
+        optVar.get().isArrayType() && optVar.get().asArrayType().getArgument().hasTypeInfo()
+            && !optVar.get().asArrayType().getArgument().isTypeVariable())
     ) {
       // found var.
       IBasicSymbolsScope scope;
