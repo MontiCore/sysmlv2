@@ -55,7 +55,6 @@ public class KerMLTool extends KerMLToolTOP {
     if (node.getEnclosingScope() != null) {
       node.getEnclosingScope().accept(traverser);
     }
-    node.accept(traverser);
   }
 
   @Override
