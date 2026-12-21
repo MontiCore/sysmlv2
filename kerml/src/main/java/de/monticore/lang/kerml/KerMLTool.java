@@ -38,6 +38,7 @@ public class KerMLTool extends KerMLToolTOP {
         }
         var scope = createSymbolTable(model);
         if (cmd.hasOption("symboltable")) {
+          completeSymbolTable(model);
           storeSymbols(scope, cmd.getOptionValue("symboltable"));
         }
       }
@@ -50,11 +51,8 @@ public class KerMLTool extends KerMLToolTOP {
   public void completeSymbolTable(ASTKerMLModel node) {
     var traverser = KerMLMill.traverser();
     traverser.add4KerMLElements(new KerMLTypesCompleter());
-    // Visiting artifact scope _and_ the AST requires two calls
-    if (node.getEnclosingScope() != null) {
-      node.getEnclosingScope().accept(traverser);
-    }
     node.accept(traverser);
+    node.getEnclosingScope().accept(traverser);
   }
 
   @Override
