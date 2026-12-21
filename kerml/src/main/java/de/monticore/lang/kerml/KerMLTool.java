@@ -52,9 +52,7 @@ public class KerMLTool extends KerMLToolTOP {
     var traverser = KerMLMill.traverser();
     traverser.add4KerMLElements(new KerMLTypesCompleter());
     node.accept(traverser);
-    if (node.getEnclosingScope() != null) {
-      node.getEnclosingScope().accept(traverser);
-    }
+    node.getEnclosingScope().accept(traverser);
   }
 
   @Override
