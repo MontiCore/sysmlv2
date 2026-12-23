@@ -176,13 +176,12 @@ public class ExpressionParserTest {
     assertThat(ast).isPresent();
     assertThat(Log.getFindings()).isEmpty();
 
-    assertThat(ast.get()).isInstanceOf(ASTMinusPrefixExpression.class);
+    assertThat(ast.get()).isInstanceOf(ASTPowerExpression.class);
 
-    var minus_prefix_expression = (ASTMinusPrefixExpression) ast.get();
+    var powerExpression = (ASTPowerExpression) ast.get();
 
-    assertThat(minus_prefix_expression.getExpression()).isNotNull();
-    assertThat(minus_prefix_expression.getExpression())
-        .isInstanceOf(ASTPowerExpression.class);
+    assertThat(powerExpression.getBase())
+        .isInstanceOf(ASTMinusPrefixExpression.class);
   }
 
   @Test

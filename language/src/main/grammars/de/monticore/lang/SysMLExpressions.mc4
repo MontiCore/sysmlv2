@@ -115,11 +115,11 @@ component grammar SysMLExpressions
     ("{" SysMLElement* inner:Expression "}")? ;
 
   // Eigentlich ist "^" der Name einer CalcDef aus den Domain Libraries
-   CalcDefPowerExpression implements Expression <220> =
+   CalcDefPowerExpression implements Expression <185> =
        <rightassoc>
        base:Expression "^" exponent:Expression ;
 
-   PowerExpression implements Expression <220> =
+   PowerExpression implements Expression <185> =
        <rightassoc>
        base:Expression "**" exponent:Expression ;
 
