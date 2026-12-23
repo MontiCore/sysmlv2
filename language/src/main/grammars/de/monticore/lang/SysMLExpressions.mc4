@@ -115,11 +115,13 @@ component grammar SysMLExpressions
     ("{" SysMLElement* inner:Expression "}")? ;
 
   // Eigentlich ist "^" der Name einer CalcDef aus den Domain Libraries
-  CalcDefPowerExpression implements Expression =
-    base:Expression "^" exponent:Expression ;
+   CalcDefPowerExpression implements Expression <185> =
+       <rightassoc>
+       base:Expression "^" exponent:Expression ;
 
-  PowerExpression implements Expression =
-    base:Expression "**" exponent:Expression ;
+   PowerExpression implements Expression <185> =
+       <rightassoc>
+       base:Expression "**" exponent:Expression ;
 
   /* Aus MCJavaLiterals.mc4#L173 kopiert */
   ScientificENotatationLiteral implements NumericLiteral <100> =
