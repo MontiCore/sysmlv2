@@ -30,14 +30,29 @@ Compared to the [pilot implementation's syntax support][sst], our implementation
 You can use our language server with any LSP-compatible editor or IDE. Try out
 installing our integrated **VSCode Plugin** to get going the fastest:
 
-1. [**Download** the latest version][download]
-2. **Install** by simply dragging the downloaded VSIX-file into the extensions
-   view in VSCode
-3. **Done**! Now create or open a text file with the ending `.sysml`:
+### Running with the installed extension
+
+1. Install [VS Code](https://code.visualstudio.com/) and Java (JDK 17 recommended). Make sure `java` is available on your `PATH`.
+2. [**Download** the latest version][download].
+3. Install the downloaded VSIX file by dragging it into the Extensions view in VS Code, or select `Install from VSIX...` from the Extensions view menu.
+4. Make sure `lsp.sysmlv2.useRunningServer` is disabled (the default) and `SYSMLV2_LSP_PORT` is not set.
+5. Create or open a `.sysml` file in VS Code. The extension starts the Language Server automatically.
 
 ![showcase](../doc/showcase.png)
 
-[download]: https://github-registry-files.githubusercontent.com/758456656/1b847700-819d-11f0-8dad-cb32a1bfe312?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=AKIAVCODYLSA53PQK4ZA%2F20250916%2Fus-east-1%2Fs3%2Faws4_request&X-Amz-Date=20250916T120634Z&X-Amz-Expires=300&X-Amz-Signature=8856e041f06680f48963357fe24467e82f549ab877f3902d9bbe5dc381c649c8&X-Amz-SignedHeaders=host&response-content-disposition=filename%3Dlanguage-server-7.6.1-10-vscode.vsix&response-content-type=application%2Foctet-stream
+[download]: https://nexus.se.rwth-aachen.de/content/groups/public/de/monticore/lang/sysml_v2/language-server/7.8.124/language-server-7.8.124-vscode.vsix
+
+### Running with an existing Language Server
+
+1. Install the SysMLv2 VS Code extension as described above.
+2. Enable `lsp.sysmlv2.useRunningServer` in the VS Code settings and set `lsp.sysmlv2.runningServerPort` to the desired port (default: 3000). Close VS Code before starting the server.
+3. Start the Language Server from a terminal:
+   ```sh
+   java -jar "<path-to-language-server.jar>" --socket -port 3000
+   ```
+   A Language Server JAR is included in the `bin` folder of the installed extension (typically under `~/.vscode/extensions/`). Alternatively, you can use a compatible Language Server JAR from another location, for example `language-server/target/libs/` if you have built the project yourself. Use the same port as in the VS Code settings and make sure `SYSMLV2_LSP_PORT` is not set.
+4. Wait for the message `Waiting for connection from client`.
+5. Open VS Code and open a `.sysml` file. The extension connects to the running server.
 
 ## Contributing
 
@@ -50,67 +65,47 @@ project **here**][devs].
 |------------------------------------------------------------------------|-----------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------|
 | Installing the plugin and running it alone                             | yes                   | Works as intended                                                                                                                                        |
 | Running the plugin alone without installing it                         | yes                   | Works as intended                                                                                                                                        |
-| Installing the plugin and running the server seperately                | no                    | Even if set to connect to an already running server the client will always try to start its own server.                                                  |
-| Running the plugin and server seperately without installing the plugin | only with workarounds | The client can be forced to connect to an already running server with an environment variable                                                            |
-| Executing the gradle task 'runSysMLv2VscodePluginAttached'             | no                    | Current theory is that the client is started before the server is ready and then fails to connect properly. (only a guess. further insight is required.) |
+| Installing the plugin and running the server seperately                | yes                   | Works as intended                                                                                                                                        |
+| Running the plugin and server seperately without installing the plugin | yes                   | Works as intended with `useRunningServer` enabled.                                                                                                       |
+| Executing the gradle task 'runSysMLv2VscodePluginAttached'             | yes                   | Starts the language server and VS Code.                                                                                                                  |
 
-The client always tries to start its own server even when a server is already
-running, making it impossible to run the server seperately. The plugin provides
-a setting option that should make the client try to connect to an existing
-server however this does not work. What does work is setting the environment
-variable 'SYSMLV2_LSP_PORT' to the port on which the server is running. This
-forces the client to connect however it doesnt provide the flexibility the
-plugin should normally possess.
+If VS Code opens an empty file named `example`, open a `.sysml` file in the new window yourself to test the language server.
 
 ## For Developers
 
-### Language Server - Running with only the Plug-in
+### Prerequisites
 
-#### Prerequisites
+1. Install Java (JDK 17 recommended), [Node.js](https://nodejs.org/) with npm, and [VS Code](https://code.visualstudio.com/).
+2. Make sure `java`, `npm` and `code` are available on your `PATH`.
+3. Clone the SysMLv2 repository and open its root directory.
 
-1. Install [NPM](https://www.npmjs.com/) and add it to `$PATH`.
-2. Install the SysMLv2 VSCode plugin
-1. Execute the Gradle-Task 'buildSysmlv2VscodePlugin' in the `other` category. (the gradle Task 'generateSysmlv2VscodePlugin' in the `mc-lsp` category will not work)
-2. Execute the Gradle-Task 'packageSysmlv2VscodePlugin' in the `other` category.
-   ![](doc/generatePlugIn.png)
-3. In the Folder "sysmlv2\language-server\target\generated-sources\SysMLv2\plugins\sysmlv2-vscode-plugin" you should now find a .vsix file.
-4. Install it by opening VS Code, navigating to the extension tab, `Views and further actions` (three dots), and selecting the entry to load the VSIX.
-   ![](doc/install_vsix.png)
+### Running with the Gradle task `runSysMLv2VscodePluginAttached`
 
-#### Run
+1. Execute the Gradle task `:language-server:runSysMLv2VscodePluginAttached` from your IDE or from the repository root:
+   ```sh
+   ./gradlew :language-server:runSysMLv2VscodePluginAttached
+   ```
+   On Windows, use `gradlew.bat` instead of `gradlew`.
+2. The task builds the extension, starts the Language Server and opens VS Code. No extension installation is required.
+3. Open a `.sysml` file in the new VS Code window to test the Language Server. The Gradle task remains running while the server is active.
 
-1. Close VSCode.
-2. Make sure no language server is currently running (to do this in windows open the Task-Manager and terminate all task called `Java(TM) Platform SE` should there be any running).
-3. Now Start VSCode and open a sysml file. After a few seconds the editor should display syntax highlighting.
+### Running or debugging the extension with F5
 
-### Language Server - Running the server and plug-in seperately
+1. Execute the Gradle task `buildSysMLv2VscodePlugin` in the `language-server` module (`other` category).
+2. Open `language-server/target/generated-sources/SysMLv2/plugins/sysmlv2-vscode-plugin/` in VS Code. The extension does not need to be installed.
+3. Choose how to start the Language Server:
+   * **Automatically:** Disable `lsp.sysmlv2.useRunningServer` and make sure `SYSMLV2_LSP_PORT` is not set.
+   * **Separately:** Enable `lsp.sysmlv2.useRunningServer`, set `lsp.sysmlv2.runningServerPort` (default: 3000), and start the server before launching the extension. You can use the JAR command described above or run [`LanguageServerCLI`](src/main/java/de/monticore/lang/sysmlv2/_lsp/LanguageServerCLI.java) in IntelliJ with the program arguments `--socket -port 3000`. Make sure `SYSMLV2_LSP_PORT` is not set.
+4. Press F5 (Run Extension) in VS Code to open the Extension Development Host.
+5. Open a `.sysml` file in the new window and check the syntax highlighting and diagnostics.
 
-#### Prerequisites
-
-1. Install [NPM](https://www.npmjs.com/) and add it to `$PATH`.
-2. Generate the VSCode plugin by executing the Gradle-Task 'buildSysmlv2VscodePlugin' in the `other` category. (the gradle Task 'generateSysmlv2VscodePlugin' in the `mc-lsp` category will not work)
-3. (This step is only necessary due to a bug.) In the file `sysmlv2\language-server\target\generated-sources\SysMLv2\plugins\sysmlv2-vscode-plugin\.vscode\launch.json` add the line `"env": {"SYSMLV2_LSP_PORT": "3000"}`
-   ![](doc/set_ENV.png)
-
-#### Run/Debug
-
-1. Start the [`LanguageServerCLI`](src/main/java/de/monticore/lang/sysmlv2/_lsp/LanguageServerCLI.java) with parameters `--socket -port 3000`.
-* Adapting the run configuration using IntelliJ Idea:
-  * Navigate to the `LanguageServerCLI`, right-click on the main method > "Run.../Debug..."
-  * Stop the running process again
-  * Edit the run configuration ("Run" > "Edit Configurations") that was just created
-  * Add `--socket -port 3000` to the CLI arguments textbox
-  * Apply and run/debug from IntelliJ's main window
-2. Open VSCode and open the folder `sysmlv2\language-server\target\generated-sources\SysMLv2\plugins\sysmlv2-vscode-plugin\`
-3. Run/Debug the Plug-in in VSCode and open a sysml file in the new window opening up.
-4. After a few seconds the editor should display syntax highlighting.
-* If the language server functionality fails, restart and/or reopen the sysml files and check the debugging information of the language server.
-
-#### Errors
-
-1. When running the Server fails and java throws the exception `Address already in use: NET_Bind` then there is likely already a server running. You can kill it in the task-manager by ending all tasks named `Java(TM) Platform SE`.
+If you restart the Extension Development Host while using a separately started server, restart that server as well.
 
 ## Troubleshooting
+
+### Cause: Port already in use
+
+If the Language Server reports `Address already in use` or a `BindException`, stop the process using the selected port or choose another port and update the client configuration accordingly when starting the server manually.
 
 ### Cause: Crash during the Indexing Process
 When the Language Server starts, the `indexing process` processes all SysML
